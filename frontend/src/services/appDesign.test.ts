@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  type AppDesign,
   DEFAULT_APP_DESIGN,
   headerBackgroundStyle,
   normalizeAppDesign,
@@ -21,6 +22,27 @@ describe("normalizeAppDesign", () => {
     expect(result.currency).toBe("$");
     expect(result.font).toBe("serif");
     expect(result.visibleTabs.chat).toBe(true);
+  });
+});
+
+describe("normalizeAppDesign with damaged input", () => {
+  it("falls back to the default for every wrongly typed field and keeps the valid ones", () => {
+    const damaged = {
+      theme: "green",
+      density: "gigantic",
+      mapTileStyle: "moon",
+      customCurrency: 5,
+      headerImageUrl: {},
+      tabOrder: "map",
+      startDay: "2",
+      visibleTabs: null,
+      tagline: "Our trip",
+    } as unknown as Partial<AppDesign>;
+    expect(normalizeAppDesign(damaged)).toEqual({
+      ...DEFAULT_APP_DESIGN,
+      theme: "green",
+      tagline: "Our trip",
+    });
   });
 });
 

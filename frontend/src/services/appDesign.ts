@@ -160,13 +160,28 @@ export function resolveDefaultTab(preferred: AppTab, visibleTabs: VisibleTabs): 
   return TAB_ORDER.find((tab) => visibleTabs[tab]) ?? "itinerary";
 }
 
+/** Drops fields a hand-edited or damaged file gave the wrong type, so the defaults apply. */
+function dropInvalidFields(raw: Partial<AppDesign>): Partial<AppDesign> {
+  return Object.fromEntries(
+    Object.entries(raw).filter(([field, value]) => {
+      if (!(field in DEFAULT_APP_DESIGN)) return true;
+      if (field === "density") return Object.keys(DENSITY_CLASSES).includes(String(value));
+      if (field === "mapTileStyle") return Object.keys(MAP_TILE_URLS).includes(String(value));
+      const fallback = DEFAULT_APP_DESIGN[field as keyof AppDesign];
+      if (fallback === null) return value === null || typeof value === "string";
+      return typeof value === typeof fallback && Array.isArray(value) === Array.isArray(fallback);
+    }),
+  );
+}
+
 export function normalizeAppDesign(
-  raw?: Partial<AppDesign> | null,
+  stored?: Partial<AppDesign> | null,
   legacyTheme?: Theme,
 ): AppDesign {
-  if (!raw) {
+  if (!stored) {
     return legacyTheme ? { ...DEFAULT_APP_DESIGN, theme: legacyTheme } : DEFAULT_APP_DESIGN;
   }
+  const raw = dropInvalidFields(stored);
   return {
     ...DEFAULT_APP_DESIGN,
     ...raw,
