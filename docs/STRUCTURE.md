@@ -120,6 +120,7 @@ AppMyTrip/
 │   ├── e2e/                                      # Playwright end-to-end tests (real browser, AI provider mocked)
 │   │   ├── a11y.spec.ts
 │   │   ├── builder-flow.spec.ts
+│   │   ├── manual-trip.spec.ts
 │   │   ├── mixed-day.spec.ts
 │   │   ├── mobile-layout.spec.ts
 │   │   ├── mockAi.ts
@@ -182,6 +183,8 @@ AppMyTrip/
 │   │   │   ├── MyTripsButton.test.tsx
 │   │   │   ├── MyTripsButton.tsx
 │   │   │   ├── PhonePreview.tsx
+│   │   │   ├── PlaceSearch.test.tsx
+│   │   │   ├── PlaceSearch.tsx
 │   │   │   ├── PodcastPlayer.tsx
 │   │   │   ├── PriceSummary.test.tsx
 │   │   │   ├── PriceSummary.tsx
@@ -260,6 +263,8 @@ AppMyTrip/
 │   │   │   ├── normalizeTrip.test.ts
 │   │   │   ├── normalizeTrip.ts
 │   │   │   ├── pdfExport.ts
+│   │   │   ├── placeSearch.test.ts
+│   │   │   ├── placeSearch.ts
 │   │   │   ├── safeUrl.test.ts
 │   │   │   ├── safeUrl.ts
 │   │   │   ├── sequenceLabel.test.ts

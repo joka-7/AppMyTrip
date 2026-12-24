@@ -320,6 +320,7 @@ export default function ItineraryList({
                       value={draft.map_coordinates ?? null}
                       onChange={(coords) => setDraft((d) => ({ ...d, map_coordinates: coords }))}
                       defaultCenter={anchorCenter}
+                      defaultQuery={draft.title}
                     />
                     {mapLinkAndModeFields}
                     <div className="flex gap-2 items-center">
@@ -624,6 +625,7 @@ export default function ItineraryList({
                 value={draft.map_coordinates ?? null}
                 onChange={(coords) => setDraft((d) => ({ ...d, map_coordinates: coords }))}
                 defaultCenter={anchorCenter}
+                defaultQuery={draft.title}
               />
               {mapLinkAndModeFields}
               <div className="flex gap-2 items-center">

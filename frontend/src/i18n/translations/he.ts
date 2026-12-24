@@ -294,6 +294,11 @@ export const he = {
   "activityType.transport": "תחבורה",
 
   // Location picker
+  "placeSearch.label": "חיפוש מקום, למשל: קולוסיאום רומא",
+  "placeSearch.search": "חיפוש",
+  "placeSearch.searching": "מחפש…",
+  "placeSearch.empty": "לא נמצא מקום כזה. נסו להוסיף את שם העיר.",
+  "placeSearch.failed": "החיפוש לא זמין כרגע. אפשר לבחור מיקום על המפה.",
   "locationPicker.set": "לחצו על המפה כדי לשנות מיקום, או גררו את הסמן",
   "locationPicker.unset": "לחצו על המפה לבחירת מיקום מדויק, או השאירו ריק לאיתור אוטומטי",
   "locationPicker.clear": "ניקוי מיקום",

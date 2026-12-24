@@ -280,8 +280,9 @@ the current trip, browse/load previously saved trips, and share/delete them.
   *report-only* — it logs violations to the browser console without blocking
   anything, since a blocking policy needs to be checked against a real deployment
   first). Its `connect-src` allows Google APIs (`https://*.googleapis.com`, which
-  covers Gemini, Drive and Firestore), `https://accounts.google.com` and the
-  OpenAI, Anthropic and Groq APIs. Once you've deployed and confirmed no unexpected
+  covers Gemini, Drive and Firestore), `https://accounts.google.com`, the
+  OpenAI, Anthropic and Groq APIs, and `https://nominatim.openstreetmap.org` (place
+  search). Once you've deployed and confirmed no unexpected
   violations show up, consider changing the header key to
   `Content-Security-Policy` to actually enforce it.
 - **Old backend project:** earlier versions deployed a FastAPI backend as a second

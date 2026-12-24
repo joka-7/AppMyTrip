@@ -301,6 +301,11 @@ export const fr: Record<TranslationKey, string> = {
   "activityType.transport": "Transport",
 
   // Location picker
+  "placeSearch.label": "Chercher un lieu, ex. Colisée Rome",
+  "placeSearch.search": "Rechercher",
+  "placeSearch.searching": "Recherche…",
+  "placeSearch.empty": "Lieu introuvable. Essayez d'ajouter la ville.",
+  "placeSearch.failed": "La recherche est indisponible. Vous pouvez choisir un point sur la carte.",
   "locationPicker.set":
     "Cliquez sur la carte pour changer l'emplacement, ou faites glisser le marqueur",
   "locationPicker.unset":

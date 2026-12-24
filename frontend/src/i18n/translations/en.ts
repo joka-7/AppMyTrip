@@ -295,6 +295,11 @@ export const en: Record<TranslationKey, string> = {
   "activityType.transport": "Transport",
 
   // Location picker
+  "placeSearch.label": "Find a place, e.g. Colosseum Rome",
+  "placeSearch.search": "Search",
+  "placeSearch.searching": "Searching…",
+  "placeSearch.empty": "No such place found. Try adding the city.",
+  "placeSearch.failed": "Search isn't available right now. You can pick a spot on the map.",
   "locationPicker.set": "Click the map to change the location, or drag the marker",
   "locationPicker.unset":
     "Click the map to pick an exact location, or leave empty for automatic lookup",
