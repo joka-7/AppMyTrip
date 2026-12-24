@@ -444,6 +444,8 @@ export const he = {
   // App-level notices & agent messages
   "notice.rateLimitedDemo":
     "ספק ה-AI מגביל קצב בקשות כרגע — נסו שוב בעוד דקה. בינתיים נטען טיול לדוגמה.",
+  "notice.noKeyDemo":
+    "לא הוגדר מפתח AI פעיל, אז נטען טיול לדוגמה. כדי לנתח את הטיול שלכם, הוסיפו מפתח בהגדרות.",
   "notice.unreachableDemo": "לא הצלחנו להגיע לספק ה-AI — נטען טיול לדוגמה.",
   "notice.enhanceFailed": 'הוספת הפרטים הנוספים נכשלה — ממשיכים עם הלו"ז הנוכחי.',
   "notice.retry": "נסו שוב",

@@ -337,9 +337,19 @@ function TripBuilder() {
     } catch (err) {
       if (err instanceof AiCancelledError) return;
       console.error(err);
-      setApiNotice(isRateLimited(err) ? t("notice.rateLimitedDemo") : t("notice.unreachableDemo"));
       setFailedEnhanceOptions(null);
+      if (tripData.days.length > 0) {
+        setApiNotice(describeApiError(err, t("notice.updateFailed")));
+        return;
+      }
+      const noKey = err instanceof ApiError && err.status === 401;
+      setApiNotice(
+        isRateLimited(err)
+          ? t("notice.rateLimitedDemo")
+          : t(noKey ? "notice.noKeyDemo" : "notice.unreachableDemo"),
+      );
       setTripData(normalizeTripForLoad(buildDemoTrip()));
+      setTripId(null);
       setAgentMessages([{ role: "agent", text: t("agent.demo") }]);
       goToStep(2);
     } finally {

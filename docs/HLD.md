@@ -314,7 +314,7 @@ top-up (see `ALL_ENHANCE_OPTIONS`).
   closing the page) cancels it; the call then rejects with `AiCancelledError`,
   which the screens ignore: no error notice and no jump to the next step.
 - **Client fallback**: a failed parse loads a local demo trip plus a dismissible
-  notice; a failed chat turn keeps the itinerary and offers Retry; a failed
+  notice, or keeps the current trip if there is one; a failed chat turn keeps the itinerary and offers Retry; a failed
   enhancement keeps the current trip, so the prototype stays live.
 
 ### 6.8 Persistence & sharing model (private by design)

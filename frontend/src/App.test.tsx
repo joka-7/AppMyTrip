@@ -5,7 +5,7 @@ import * as tripsStore from "./services/tripsStore";
 import * as api from "./api";
 import { AiCancelledError, ApiError } from "./api";
 import type { TripData } from "./api";
-import { setLang } from "./i18n/store";
+import { setLang, translate } from "./i18n/store";
 
 // Automocking (bare `vi.mock("./api")`) replaces ApiError's constructor too,
 // so `new ApiError(status, detail)` in tests loses status/detail — keep the
@@ -138,6 +138,36 @@ describe("App builder flow", () => {
     await waitFor(() => {
       expect(screen.getByText("טיול לדוגמה ✨")).toBeInTheDocument();
     });
+  });
+
+  it("says a key is missing, not that the provider is down, when parsing without one", async () => {
+    vi.mocked(api.parseTrip).mockRejectedValue(new ApiError(401, "No AI key is configured."));
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /צור מבנה אפליקציה ראשוני/ }));
+
+    expect(await screen.findByText(translate("notice.noKeyDemo"))).toBeInTheDocument();
+  });
+
+  // The demo used to replace the user's trip while keeping its tripId, so the
+  // next save overwrote the real trip in Drive.
+  it("keeps the existing trip and stays on step 1 when re-analyzing it fails", async () => {
+    vi.mocked(api.parseTrip).mockResolvedValueOnce({
+      trip_data: sampleTrip,
+      initial_agent_message: "Welcome!",
+    });
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /צור מבנה אפליקציה ראשוני/ }));
+    await screen.findByText("שיפורים נוספים (אופציונלי)");
+    fireEvent.click(screen.getByRole("button", { name: "חזרה" }));
+    vi.mocked(api.parseTrip).mockRejectedValueOnce(new ApiError(401, "No AI key is configured."));
+
+    fireEvent.click(await screen.findByRole("button", { name: /^נתח מחדש/ }));
+
+    expect(await screen.findByText(translate("apiError.noKey"))).toBeInTheDocument();
+    expect(await screen.findByText("Sample Trip")).toBeInTheDocument();
+    expect(screen.queryByText("טיול לדוגמה ✨")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^נתח מחדש/ })).toBeInTheDocument();
   });
 
   it("selects every enhancement option with the 'select all' checkbox", async () => {

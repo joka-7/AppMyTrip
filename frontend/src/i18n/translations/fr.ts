@@ -468,6 +468,8 @@ export const fr: Record<TranslationKey, string> = {
   // App-level notices & agent messages
   "notice.rateLimitedDemo":
     "Le fournisseur d'IA limite les requêtes en ce moment — réessayez dans une minute. En attendant, un voyage d'exemple a été chargé.",
+  "notice.noKeyDemo":
+    "Aucune clé IA valide : un voyage d'exemple a été chargé. Ajoutez une clé dans les réglages pour analyser le vôtre.",
   "notice.unreachableDemo":
     "Impossible de joindre le fournisseur d'IA — un voyage d'exemple a été chargé.",
   "notice.enhanceFailed":

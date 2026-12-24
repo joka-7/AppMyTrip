@@ -360,8 +360,9 @@ flowchart TD
 ### 5.3 Client fallback (resilience)
 
 - `parseTrip` succeeds with `initial_agent_message: null` → client shows default
-  greeting (`'זיהיתי את הטיול! …'`); on failure → load `DEMO_TRIP` + demo agent
-  message, still advance to Step 2.
+  greeting (`'זיהיתי את הטיול! …'`); on failure with no trip yet → load
+  `DEMO_TRIP` (as a new, unsaved trip) + demo agent message, still advance to Step 2.
+  If a trip is already loaded, it is kept with a notice and Step 1 stays open.
 - `agentInteract` fails → `describeApiError` message in the chat + Retry; the trip is unchanged.
 - `enhanceTrip` fails → keep current trip + notice, continue to Step 3.
 - Rate-limit (`ApiError` with status `429`) → distinct "provider is rate-limiting" notice.

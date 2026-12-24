@@ -454,6 +454,8 @@ export const en: Record<TranslationKey, string> = {
   // App-level notices & agent messages
   "notice.rateLimitedDemo":
     "The AI provider is rate-limiting requests right now — try again in a minute. In the meantime, a sample trip was loaded.",
+  "notice.noKeyDemo":
+    "There's no working AI key, so a sample trip was loaded. Add a key in the settings to analyze your own trip.",
   "notice.unreachableDemo": "We couldn't reach the AI provider — a sample trip was loaded.",
   "notice.enhanceFailed":
     "Adding the extra details failed — continuing with the current itinerary.",
