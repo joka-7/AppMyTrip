@@ -383,11 +383,15 @@ there is no leg into it. An explicit `travel_mode` on the activity (set by hand 
 the edit form, or by the opt-in Step 2 enhancement) always wins. Hiking is an
 app-level distinction: Google has no hiking mode, so its links travel as walking.
 
-Waze appears only on a genuine driving leg — it has no walking, cycling or
-transit mode, so offering it anywhere else would send people the wrong way.
+Every stop also has a "Navigate" link that starts from wherever you are. Waze is
+offered next to it unless the leg is known to be a walk, hike, ride or bus, since it
+only knows driving.
 
-Map links are built from coordinates, never from a place name — Google's text
-search will happily resolve a common name to a different, same-named place. When
+Map links look a place up by its full name ("Colosseum, Rome, Italy"), which the AI
+writes for every stop, so Google Maps opens the place itself. A stop with no such name
+falls back to its coordinates, never to its bare title, which could match a same-named
+place elsewhere. The AI's coordinates are only estimates: "Find exact locations" above
+the day's map looks each place up in OpenStreetMap and moves its pin there. When
 the AI's coordinates are wrong anyway, pasting a Google Maps link into an
 activity's "Google Maps link" field overrides the generated link, and if the
 pasted link carries coordinates it repairs the map pin too (so the in-app map and

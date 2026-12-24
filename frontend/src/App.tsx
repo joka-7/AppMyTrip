@@ -38,6 +38,7 @@ import {
   type BuilderDraft,
 } from "./services/draftStore";
 import { normalizeTripForLoad } from "./services/normalizeTrip";
+import { keepPins } from "./services/placePins";
 import {
   ALL_ENHANCE_OPTIONS,
   effectiveEnhanceOptions,
@@ -592,7 +593,7 @@ function TripBuilder() {
    * parsed out of a pasted external-AI reply instead of a keyed AI call — see
    * BuilderStep2's no-key escape hatch. */
   const handleExternalEnhanceApplied = (trip: TripData) => {
-    setTripData(normalizeTripForLoad(trip));
+    setTripData((prev) => normalizeTripForLoad(keepPins(prev, trip)));
     setFailedEnhanceOptions(null);
     setApiNotice(null);
     goToStep(3);
@@ -675,7 +676,7 @@ function TripBuilder() {
       { role: "user", text: userMessage },
       { role: "agent", text: turn.agentReply },
     ]);
-    setTripData(normalizeTripForLoad(turn.updatedTrip));
+    setTripData((prev) => normalizeTripForLoad(keepPins(prev, turn.updatedTrip)));
     setChatNotice(null);
     setFailedChatText(null);
   };

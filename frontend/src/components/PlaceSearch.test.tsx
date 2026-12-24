@@ -6,6 +6,7 @@ import * as placeSearch from "../services/placeSearch";
 const colosseum = {
   name: "קולוסיאום",
   address: "קולוסיאום, רומא",
+  mapName: "קולוסיאום, רומא, איטליה",
   coords: { lat: 41.89, lng: 12.49 },
 };
 

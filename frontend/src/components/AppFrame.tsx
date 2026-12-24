@@ -555,7 +555,7 @@ export default function AppFrame({
       )}
 
       <div
-        className={`flex-1 overflow-y-auto ${density.contentPad} ${bgClass} pb-24 print:overflow-visible print:pb-0 print:bg-white pdf-scroll`}
+        className={`flex-1 overflow-y-auto ${density.contentPad} ${bgClass} ${activeTab === "map" && !playingPodcast ? "pb-3" : "pb-24"} print:overflow-visible print:pb-0 print:bg-white pdf-scroll`}
       >
         {!hasTrip && (
           <div className="h-full flex flex-col items-center justify-center text-center text-ink-muted gap-3 px-6">
@@ -653,6 +653,8 @@ export default function AppFrame({
               }
             >
               <MapView
+                key={day.dayNum}
+                tripMeta={tripData}
                 activities={day.activities}
                 onUpdateActivity={handleUpdateActivity}
                 onAddActivity={onAddActivity ? handleAddActivity : undefined}

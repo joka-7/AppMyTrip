@@ -315,9 +315,20 @@ export const fr: Record<TranslationKey, string> = {
   // Map view
   "map.noCoords": "Aucune coordonnée à afficher sur la carte pour ce jour.",
   "map.backToFullDay": "Retour à la carte complète du jour",
-  "map.openInGoogleMaps": "Ouvrir dans Google Maps",
-  "map.openInWaze": "Naviguer dans Waze",
   "map.clickToAdd": "Cliquez sur la carte pour ajouter une nouvelle activité à cet emplacement",
+  "navigation.go": "Y aller",
+  "navigation.goAria": "Aller à {title} avec Google Maps",
+  "navigation.fromPrevious": "{mode} depuis l'étape précédente",
+  "map.routeNote":
+    "La ligne pointillée montre seulement l'ordre des étapes. Pour l'itinéraire réel, touchez une étape puis « Y aller ».",
+  "locate.pending": "{count} lieux de cette journée sont des estimations et peuvent être inexacts.",
+  "locate.start": "Trouver les lieux exacts",
+  "locate.searching": "Recherche du lieu {done} sur {total}…",
+  "locate.found": "{count} lieux mis à jour.",
+  "locate.notFound": "Introuvables : {names}. Vous pouvez les chercher en modifiant l'activité.",
+  "locate.interrupted": "La recherche s'est interrompue. Vous pouvez réessayer.",
+  "locate.undo": "Annuler",
+  "locate.close": "Fermer",
 
   // Price summary
   "price.empty":

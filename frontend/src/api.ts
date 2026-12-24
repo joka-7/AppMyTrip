@@ -19,6 +19,13 @@ export interface Activity {
   /** Short historical/contextual brief about the site, narrated in the podcast in addition to `desc`. */
   podcast_brief?: string | null;
   map_coordinates?: { lat: number; lng: number } | null;
+  /**
+   * The place as you'd type it into a map app ("Colosseum, Rome, Italy"). Null
+   * when it isn't one named place, unset when nobody looked yet.
+   */
+  place_name?: string | null;
+  /** The pin was set by a person or found by a place search, not guessed by the AI. */
+  pin_confirmed?: boolean;
   /** Cost of this activity, in the trip's currency. */
   price?: number | null;
   /** Link to the activity's official site or listing. */
@@ -87,6 +94,8 @@ export interface EnhanceOptions {
   packing?: boolean;
   /** Fills each activity's `travel_mode`. */
   travel_mode?: boolean;
+  /** Fills missing `place_name`s; asked for by the map's "find exact locations", not by Step 2. */
+  place_names?: boolean;
 }
 
 export interface ParseResponse {

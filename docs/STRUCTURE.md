@@ -125,6 +125,7 @@ AppMyTrip/
 │   │   ├── mobile-layout.spec.ts
 │   │   ├── mockAi.ts
 │   │   ├── mockDrive.ts
+│   │   ├── place-names.spec.ts
 │   │   ├── privacy.spec.ts
 │   │   ├── screenshots.spec.ts
 │   │   └── trip-sync.spec.ts
@@ -180,12 +181,16 @@ AppMyTrip/
 │   │   │   ├── LanguageSwitcher.tsx
 │   │   │   ├── LinkDisplay.test.tsx
 │   │   │   ├── LinkDisplay.tsx
+│   │   │   ├── LocatePins.test.tsx
+│   │   │   ├── LocatePins.tsx
 │   │   │   ├── LocationPicker.tsx
 │   │   │   ├── ManualTripForm.tsx
 │   │   │   ├── MapView.test.tsx
 │   │   │   ├── MapView.tsx
 │   │   │   ├── MyTripsButton.test.tsx
 │   │   │   ├── MyTripsButton.tsx
+│   │   │   ├── NavigationLinks.test.tsx
+│   │   │   ├── NavigationLinks.tsx
 │   │   │   ├── PhonePreview.tsx
 │   │   │   ├── PlaceSearch.test.tsx
 │   │   │   ├── PlaceSearch.tsx
@@ -271,6 +276,8 @@ AppMyTrip/
 │   │   │   ├── normalizeTrip.test.ts
 │   │   │   ├── normalizeTrip.ts
 │   │   │   ├── pdfExport.ts
+│   │   │   ├── placePins.test.ts
+│   │   │   ├── placePins.ts
 │   │   │   ├── placeSearch.test.ts
 │   │   │   ├── placeSearch.ts
 │   │   │   ├── safeUrl.test.ts

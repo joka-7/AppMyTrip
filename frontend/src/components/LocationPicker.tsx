@@ -3,6 +3,7 @@ import { MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useI18n } from "../i18n/useI18n";
+import { NO_PIN, type Pin, placePin, pointPin } from "../services/placePins";
 import type { Place } from "../services/placeSearch";
 import PlaceSearch from "./PlaceSearch";
 
@@ -34,7 +35,7 @@ export default function LocationPicker({
   defaultQuery = "",
 }: {
   value: { lat: number; lng: number } | null;
-  onChange: (coords: { lat: number; lng: number } | null) => void;
+  onChange: (pin: Pin) => void;
   defaultCenter?: { lat: number; lng: number };
   /** Prefills the place search, e.g. with the activity's name. */
   defaultQuery?: string;
@@ -43,7 +44,7 @@ export default function LocationPicker({
   // Leaflet reads its center only on mount, so each picked place remounts the map.
   const [pickCount, setPickCount] = useState(0);
   const handlePick = (place: Place) => {
-    onChange(place.coords);
+    onChange(placePin(place));
     setPickCount((count) => count + 1);
   };
   const center = value ?? defaultCenter;
@@ -62,7 +63,7 @@ export default function LocationPicker({
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          <ClickToSet onPick={onChange} />
+          <ClickToSet onPick={(coords) => onChange(pointPin(coords))} />
           {value && (
             <Marker
               position={[value.lat, value.lng]}
@@ -71,7 +72,7 @@ export default function LocationPicker({
               eventHandlers={{
                 dragend: (e) => {
                   const { lat, lng } = e.target.getLatLng();
-                  onChange({ lat, lng });
+                  onChange(pointPin({ lat, lng }));
                 },
               }}
             />
@@ -83,7 +84,7 @@ export default function LocationPicker({
         {value && (
           <button
             type="button"
-            onClick={() => onChange(null)}
+            onClick={() => onChange(NO_PIN)}
             className="shrink-0 text-primary hover:text-primary-dark font-medium"
           >
             {t("locationPicker.clear")}

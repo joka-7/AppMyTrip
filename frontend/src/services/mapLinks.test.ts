@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  canNavigate,
+  googleMapsNavigateUrl,
   googleMapsPlaceUrl,
   googleMapsLegUrl,
   hasMapLink,
@@ -9,28 +11,38 @@ import {
 } from "./mapLinks";
 import type { Activity } from "../api";
 
+const ROME = "Colosseum, Rome, Italy";
+
 function act(id: string, title: string, lat: number, lng: number): Activity {
   return { id, time: "10:00", title, desc: "", type: "attraction", map_coordinates: { lat, lng } };
 }
 
 describe("googleMapsPlaceUrl", () => {
-  it("always opens the exact coordinates, not a name-biased search", () => {
-    // A name (even coordinate-biased via the path form) lets Google's text
-    // search resolve to a different, same-named place instead of the real
-    // spot — see the module comment. Only a bare "lat,lng" query is reliable.
-    const url = googleMapsPlaceUrl(act("a1", "Colosseum", 41.89, 12.49));
-    const parsed = new URL(url);
-    expect(parsed.searchParams.get("query")).toBe("41.89,12.49");
-    expect(parsed.searchParams.get("api")).toBe("1");
-    expect(url).not.toContain("Colosseum");
+  it("looks the place up by its full name, so Google shows the place and not a bare pin", () => {
+    const colosseum = { ...act("a1", "Morning visit", 41.89, 12.49), place_name: ROME };
+    expect(new URL(googleMapsPlaceUrl(colosseum)).searchParams.get("query")).toBe(ROME);
   });
 
-  it("ignores the title entirely, blank or not", () => {
-    const withTitle = googleMapsPlaceUrl(act("a1", "St. Peter's Basilica", 41.9, 12.45));
-    const withoutTitle = googleMapsPlaceUrl(act("a1", "   ", 41.9, 12.45));
-    expect(withTitle).toBe(withoutTitle);
-    const parsed = new URL(withTitle);
-    expect(parsed.searchParams.get("query")).toBe("41.9,12.45");
+  it("falls back to the exact coordinates, never to the bare title", () => {
+    // A title alone can open a same-named place in another city.
+    const url = googleMapsPlaceUrl(act("a1", "Colosseum", 41.89, 12.49));
+    expect(new URL(url).searchParams.get("query")).toBe("41.89,12.49");
+    expect(url).not.toContain("Colosseum");
+  });
+});
+
+describe("googleMapsNavigateUrl", () => {
+  const stop = { ...act("a1", "Visit", 41.89, 12.49), place_name: ROME };
+
+  it("starts from wherever the traveller is", () => {
+    const params = new URL(googleMapsNavigateUrl(stop, "hiking")).searchParams;
+    expect(params.get("destination")).toBe(ROME);
+    expect(params.has("origin")).toBe(false);
+    expect(params.get("travelmode")).toBe("walking");
+  });
+
+  it("leaves the mode to Google when it's unknown", () => {
+    expect(new URL(googleMapsNavigateUrl(stop, null)).searchParams.has("travelmode")).toBe(false);
   });
 });
 
@@ -60,6 +72,31 @@ describe("wazeUrl", () => {
     expect(wazeUrl(act("a1", "Sydney", -33.8688, 151.2093))).toBe(
       "https://waze.com/ul?ll=-33.8688,151.2093&navigate=yes",
     );
+  });
+});
+
+describe("wazeUrl for a named place", () => {
+  const named = { ...act("a1", "Visit", 41.89, 12.49), place_name: ROME };
+
+  it("searches by name while the pin is only the AI's guess", () => {
+    const url = new URL(wazeUrl(named));
+    expect(url.searchParams.get("q")).toBe(ROME);
+    expect(url.searchParams.has("ll")).toBe(false);
+  });
+
+  it("navigates straight to a confirmed pin", () => {
+    expect(wazeUrl({ ...named, pin_confirmed: true })).toContain("ll=41.89,12.49&navigate=yes");
+  });
+});
+
+describe("canNavigate", () => {
+  it.each([
+    ["coordinates", {}, true],
+    ["a name only", { map_coordinates: null, place_name: ROME }, true],
+    ["no location", { map_coordinates: null }, false],
+    ["a pin reported as wrong", { map_url: "https://maps.app.goo.gl/x" }, false],
+  ])("with %s", (_name, over, expected) => {
+    expect(canNavigate({ ...act("a1", "Stop", 41.89, 12.49), ...over })).toBe(expected);
   });
 });
 

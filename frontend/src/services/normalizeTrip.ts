@@ -98,6 +98,8 @@ const repairActivity = (value: Record<string, unknown>) =>
       podcast_url: textOrNull,
       podcast_brief: textOrNull,
       map_coordinates: coordinatesOrNull,
+      place_name: textOrNull,
+      pin_confirmed: (confirmed) => confirmed === true,
       price: numberOrNull,
       url: textOrNull,
       directions_car: textOrNull,

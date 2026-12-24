@@ -7,7 +7,6 @@ import {
   Landmark,
   Link as LinkIcon,
   MapPin,
-  Navigation,
   Pause,
   Pencil,
   Plane,
@@ -18,26 +17,15 @@ import {
   Volume2,
 } from "lucide-react";
 import type { Activity, TravelMode } from "../api";
+import NavigationLinks from "./NavigationLinks";
 import { useI18n } from "../i18n/useI18n";
 import { type CardLayout, type CornerStyle, CORNER_CARD_CLASSES } from "../services/appDesign";
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABEL_KEYS } from "../services/activityTypes";
 import { newActivityId } from "../services/id";
-import {
-  googleMapsLegUrl,
-  googleMapsPlaceUrl,
-  hasMapLink,
-  hasUnverifiedPin,
-  parseMapUrlCoords,
-  wazeUrl,
-} from "../services/mapLinks";
+import { pinOf, pointPin } from "../services/placePins";
+import { parseMapUrlCoords } from "../services/mapLinks";
 import { safeUrl } from "../services/safeUrl";
-import {
-  isDrivingMode,
-  legTravelMode,
-  TRAVEL_MODES,
-  TRAVEL_MODE_ICONS,
-  TRAVEL_MODE_LABEL_KEYS,
-} from "../services/travelMode";
+import { TRAVEL_MODES, TRAVEL_MODE_LABEL_KEYS } from "../services/travelMode";
 import LocationPicker from "./LocationPicker";
 
 const ACTIVITY_ICONS: Record<Activity["type"], typeof Utensils> = {
@@ -118,7 +106,7 @@ export default function ItineraryList({
       type: act.type,
       price: act.price,
       url: act.url,
-      map_coordinates: act.map_coordinates,
+      ...pinOf(act),
       map_url: act.map_url,
       travel_mode: act.travel_mode,
     });
@@ -134,7 +122,7 @@ export default function ItineraryList({
    */
   const changeMapUrl = (value: string) => {
     const coords = parseMapUrlCoords(value);
-    setDraft((d) => ({ ...d, map_url: value, ...(coords ? { map_coordinates: coords } : {}) }));
+    setDraft((d) => ({ ...d, map_url: value, ...(coords ? pointPin(coords) : {}) }));
     if (!value.trim()) {
       setMapUrlNotice(null);
       return;
@@ -169,6 +157,7 @@ export default function ItineraryList({
       type: draft.type ?? "attraction",
       price: draft.price ?? null,
       url: draft.url ?? null,
+      ...pinOf(draft),
       map_coordinates: draft.map_coordinates ?? null,
       map_url: draft.map_url?.trim() || null,
       travel_mode: draft.travel_mode ?? null,
@@ -236,18 +225,6 @@ export default function ItineraryList({
         const accent = ACTIVITY_ACCENT[act.type] ?? ACTIVITY_ACCENT.attraction;
         const isEditing = editingId === act.id;
         const playingThis = playingPodcast?.id === act.id;
-        // How you reach this stop from the one before it. Null for the first
-        // stop of a day — there's no leg into it, so it gets no mode chip and no
-        // Waze rather than a guess about a journey the itinerary never describes.
-        const prevAct = activities[idx - 1];
-        const travelMode = legTravelMode(prevAct, act);
-        const ModeIcon = travelMode ? TRAVEL_MODE_ICONS[travelMode] : null;
-        // A pin the user has told us is wrong (see hasUnverifiedPin) can't be
-        // used for directions or Waze — only the link they pasted is trustworthy.
-        const pinUnverified = hasUnverifiedPin(act);
-        const canRouteFromPrev = Boolean(
-          travelMode && prevAct?.map_coordinates && act.map_coordinates && !pinUnverified,
-        );
         return (
           <div key={act.id} className={cardLayout === "timeline" ? "relative" : undefined}>
             {cardLayout === "timeline" && (
@@ -318,7 +295,7 @@ export default function ItineraryList({
                     </div>
                     <LocationPicker
                       value={draft.map_coordinates ?? null}
-                      onChange={(coords) => setDraft((d) => ({ ...d, map_coordinates: coords }))}
+                      onChange={(pin) => setDraft((d) => ({ ...d, ...pin }))}
                       defaultCenter={anchorCenter}
                       defaultQuery={draft.title}
                     />
@@ -500,50 +477,9 @@ export default function ItineraryList({
                         tab: this is where you actually are when you need to set
                         off, and a stop whose pin was corrected by a pasted link
                         alone never appears on the map at all. */}
-                    {hasMapLink(act) && (
-                      <div className="flex items-center gap-2 mt-2 flex-wrap">
-                        <a
-                          href={googleMapsPlaceUrl(act)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={t("itinerary.openInMapsAria")}
-                          className="flex items-center gap-1 rounded-full bg-surface-container hover:bg-surface-container-high text-primary px-2.5 py-1 text-xs font-semibold transition-colors"
-                        >
-                          <MapPin size={13} />
-                          Google Maps
-                        </a>
-                        {canRouteFromPrev && travelMode && ModeIcon && (
-                          <a
-                            href={googleMapsLegUrl(prevAct, act, travelMode)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={t("itinerary.directionsAria", {
-                              mode: t(TRAVEL_MODE_LABEL_KEYS[travelMode]),
-                            })}
-                            className="flex items-center gap-1 rounded-full bg-surface-container hover:bg-surface-container-high text-ink-muted px-2.5 py-1 text-xs font-semibold transition-colors"
-                          >
-                            <ModeIcon size={13} />
-                            {t(TRAVEL_MODE_LABEL_KEYS[travelMode])}
-                          </a>
-                        )}
-                        {/* Waze only navigates by car, so it's offered only for
-                            a genuine driving leg — never on a walk, hike or bus
-                            leg, and never on a day's first stop, which has no
-                            leg into it at all. */}
-                        {isDrivingMode(travelMode) && act.map_coordinates && !pinUnverified && (
-                          <a
-                            href={wazeUrl(act)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={t("itinerary.wazeAria", { title: act.title })}
-                            className="flex items-center gap-1 rounded-full bg-[#05c8f7]/10 hover:bg-[#05c8f7]/20 text-[#0499bd] px-2.5 py-1 text-xs font-semibold transition-colors"
-                          >
-                            <Navigation size={13} />
-                            {t("itinerary.waze")}
-                          </a>
-                        )}
-                      </div>
-                    )}
+                    <div className="mt-2">
+                      <NavigationLinks act={act} prevAct={activities[idx - 1]} />
+                    </div>
                   </>
                 )}
               </div>
@@ -623,7 +559,7 @@ export default function ItineraryList({
               </div>
               <LocationPicker
                 value={draft.map_coordinates ?? null}
-                onChange={(coords) => setDraft((d) => ({ ...d, map_coordinates: coords }))}
+                onChange={(pin) => setDraft((d) => ({ ...d, ...pin }))}
                 defaultCenter={anchorCenter}
                 defaultQuery={draft.title}
               />

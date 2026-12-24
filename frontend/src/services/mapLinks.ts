@@ -4,34 +4,24 @@
 // needing a paid tile embed) so users get turn-by-turn directions, travel times,
 // reviews and hours for free, in their own device/account language.
 //
-// IMPORTANT: when building a link from coordinates, always pass exact
-// coordinates ("lat,lng"), never a place name — neither as the `?api=1&query=`
-// value nor via the `/maps/search/<name>/@<lat>,<lng>,<zoom>z` path form. Both
-// were tried (see git history) and both let Google's text search win over the
-// coordinate bias for a common/ambiguous name (a chain, a generic
-// "Beach"/"Market", a name that also exists in another city), silently opening a
-// same-named place miles from the activity's real spot. A bare coordinate always
-// resolves to the exact point — no drift, even though the pin shows as a plain
-// location instead of a named listing.
+// A link names the place whenever we know it (`Activity.place_name`, "Colosseum,
+// Rome, Italy"): Google shows only an anonymous pin for a bare "lat,lng", and the
+// AI's coordinates are often a few streets off. The name must carry its city and
+// country. A bare title is never used: Google would open a same-named place
+// elsewhere. Without a place name the link falls back to the coordinates.
 //
-// The one exception is `Activity.map_url`: a link the *user* pasted, because the
-// AI's coordinates landed somewhere wrong. That's a deliberate human override
-// and always wins over the generated link — see googleMapsPlaceUrl.
+// `Activity.map_url`, a link the *user* pasted, is a deliberate human override
+// and always wins (see googleMapsPlaceUrl).
 
 import type { Activity, TravelMode } from "../api";
 import { safeUrl } from "./safeUrl";
 import { googleTravelMode } from "./travelMode";
 
-// Unlike the search action (below), the directions action has no path-form
-// biasing syntax — origin/destination are always resolved as a literal text
-// query. A plain place name is therefore ambiguous whenever the same name exists
-// elsewhere (a generic "Beach", "Market", a chain restaurant, a name that also
-// exists in another city): Google can silently resolve it to the wrong location,
-// which drops the pin far from where the activity actually is or fails to draw a
-// route at all. Passing "lat,lng" always resolves to the exact point.
-function directionsStop(act: Activity): string {
-  const { lat, lng } = act.map_coordinates!;
-  return `${lat},${lng}`;
+/** What a map app should look up for this stop, or null when its location is unknown. */
+function mapQuery(act: Activity): string | null {
+  const name = act.place_name?.trim();
+  if (name) return name;
+  return act.map_coordinates ? `${act.map_coordinates.lat},${act.map_coordinates.lng}` : null;
 }
 
 /** A coordinate pair only counts if it's actually on the globe — guards against
@@ -98,7 +88,12 @@ export function mapUrlOverride(act: Activity): string | null {
 
 /** True when we can build any kind of map link for this activity. */
 export function hasMapLink(act: Activity): boolean {
-  return Boolean(mapUrlOverride(act) || act.map_coordinates);
+  return Boolean(mapUrlOverride(act) || mapQuery(act));
+}
+
+/** True when directions can start or end here. */
+export function canNavigate(act: Activity): boolean {
+  return mapQuery(act) !== null && !hasUnverifiedPin(act);
 }
 
 /**
@@ -117,19 +112,34 @@ export function hasUnverifiedPin(act: Activity): boolean {
   return Boolean(mapUrlOverride(act)) && parseMapUrlCoords(act.map_url) === null;
 }
 
-/**
- * Link to a single place. A user-pasted `map_url` wins; otherwise the activity's
- * exact coordinates — see the module note above for why a name (even
- * coordinate-biased) isn't used.
- */
+/** Link to a single place. A user-pasted `map_url` wins over the place's name or coordinates. */
 export function googleMapsPlaceUrl(act: Activity): string {
   const override = mapUrlOverride(act);
   if (override) return override;
-  const { lat, lng } = act.map_coordinates!;
   const url = new URL("https://www.google.com/maps/search/");
   url.searchParams.set("api", "1");
-  url.searchParams.set("query", `${lat},${lng}`);
+  url.searchParams.set("query", mapQuery(act) ?? "");
   return url.toString();
+}
+
+function directionsUrl(params: Record<string, string | null>): string {
+  const url = new URL("https://www.google.com/maps/dir/");
+  url.searchParams.set("api", "1");
+  for (const [name, value] of Object.entries(params)) {
+    if (value) url.searchParams.set(name, value);
+  }
+  return url.toString();
+}
+
+/**
+ * Directions to this stop from wherever the traveller is: with no `origin`,
+ * Google starts from the device's location. Google picks the mode when it's null.
+ */
+export function googleMapsNavigateUrl(act: Activity, mode: TravelMode | null): string {
+  return directionsUrl({
+    destination: mapQuery(act),
+    travelmode: mode && googleTravelMode(mode),
+  });
 }
 
 /**
@@ -142,27 +152,31 @@ export function googleMapsPlaceUrl(act: Activity): string {
  * honest representation.
  */
 export function googleMapsLegUrl(from: Activity, to: Activity, mode: TravelMode): string {
-  const url = new URL("https://www.google.com/maps/dir/");
-  url.searchParams.set("api", "1");
-  url.searchParams.set("origin", directionsStop(from));
-  url.searchParams.set("destination", directionsStop(to));
-  url.searchParams.set("travelmode", googleTravelMode(mode));
-  return url.toString();
+  return directionsUrl({
+    origin: mapQuery(from),
+    destination: mapQuery(to),
+    travelmode: googleTravelMode(mode),
+  });
 }
 
 /**
- * Waze navigation to a single stop, as Waze's documented universal link.
+ * Waze's documented universal link for a single stop.
+ *
+ * A pin the AI guessed would start guidance to the wrong street, so a stop with a
+ * name but no confirmed pin opens Waze's search for that name instead.
  *
  * Built by hand rather than with URLSearchParams: Waze wants a literal comma in
  * `ll`, and the percent-encoded form is what makes the link land on the web map
  * showing a pin instead of handing off to the app and starting guidance.
- * `navigate=yes` is what starts guidance rather than just previewing the
- * destination.
  *
- * Waze is a driving navigator with no walking/cycling/transit mode and no
- * multi-stop form, so callers must only offer this for a driving leg.
+ * Waze is a driving navigator with no walking/cycling/transit mode, so callers
+ * must not offer it for such a leg.
  */
 export function wazeUrl(act: Activity): string {
+  const name = act.place_name?.trim();
+  if (name && !(act.pin_confirmed && act.map_coordinates)) {
+    return `https://waze.com/ul?q=${encodeURIComponent(name)}`;
+  }
   const { lat, lng } = act.map_coordinates!;
   return `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
 }

@@ -35,12 +35,30 @@ describe("searchPlaces", () => {
       {
         name: "Colosseum",
         address: "Colosseum, Rome, Italy",
+        mapName: "Colosseum, Rome, Italy",
         coords: { lat: 41.8902, lng: 12.4922 },
       },
     ]);
     const params = new URL(fetchMock.mock.calls[0][0]).searchParams;
     expect(params.get("q")).toBe("קולוסיאום");
     expect(params.get("accept-language")).toBe("he");
+  });
+
+  it("names a place by its street, city and country, for other map apps", async () => {
+    const address = { road: "Via Roma", house_number: "5", town: "Assisi", country: "Italy" };
+    reply([{ ...COLOSSEUM, name: "Bar", address }]);
+    const { searchPlaces } = await load();
+    const [place] = await searchPlaces("bar", "en");
+    expect(place.mapName).toBe("Bar, Via Roma 5, Assisi, Italy");
+  });
+
+  it("looks only around the given spot when asked to", async () => {
+    reply([]);
+    const { searchPlaces } = await load();
+    await searchPlaces("bar", "en", { lat: 41, lng: 12 });
+    const params = new URL(fetchMock.mock.calls[0][0]).searchParams;
+    expect(params.get("viewbox")).toBe("11.75,40.75,12.25,41.25");
+    expect(params.get("bounded")).toBe("1");
   });
 
   it.each([

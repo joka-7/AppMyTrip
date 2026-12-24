@@ -3,6 +3,7 @@ import {
   TileLayer,
   Marker,
   Popup,
+  Tooltip,
   Polyline,
   useMap,
   useMapEvents,
@@ -10,15 +11,16 @@ import {
 import { useEffect, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { ArrowRight, ExternalLink, MapPinPlus, Navigation } from "lucide-react";
+import { ArrowRight, MapPinPlus } from "lucide-react";
 import type { Activity } from "../api";
 import { useI18n } from "../i18n/useI18n";
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABEL_KEYS } from "../services/activityTypes";
 import { newActivityId } from "../services/id";
-import { googleMapsPlaceUrl, hasUnverifiedPin, wazeUrl } from "../services/mapLinks";
-import { isDrivingMode, legTravelMode } from "../services/travelMode";
+import { pointPin } from "../services/placePins";
 import { type MapTileStyle, MAP_TILE_URLS } from "../services/appDesign";
 import { sequenceLabel } from "../services/sequenceLabel";
+import LocatePins, { type TripMeta } from "./LocatePins";
+import NavigationLinks from "./NavigationLinks";
 
 const MARKER_COLORS: Record<Activity["type"], string> = {
   food: "#fe7e4f",
@@ -98,7 +100,8 @@ function FitBounds({ activities }: { activities: Activity[] }) {
     if (coords.length === 1) {
       map.setView(coords[0], 14);
     } else {
-      map.fitBounds(coords, { padding: [32, 32] });
+      // Room for the zoom buttons, the pins above their spot and the names below it.
+      map.fitBounds(coords, { paddingTopLeft: [64, 44], paddingBottomRight: [56, 60] });
     }
   }, [coordsKey, map]);
   return null;
@@ -135,6 +138,7 @@ export default function MapView({
   mapTileStyle = "streets",
   showRoutes = true,
   routeColor = "#1a5276",
+  tripMeta,
 }: {
   activities: Activity[];
   onUpdateActivity?: (activityId: string, patch: Partial<Activity>) => void;
@@ -144,6 +148,8 @@ export default function MapView({
   mapTileStyle?: MapTileStyle;
   showRoutes?: boolean;
   routeColor?: string;
+  /** Enables looking up the exact location of the day's stops. */
+  tripMeta?: TripMeta;
 }) {
   const { t } = useI18n();
   const [pendingLocation, setPendingLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -155,11 +161,8 @@ export default function MapView({
     ? allCoordActs.find((a) => a.id === focusActivityId)
     : undefined;
   const coordActs = focusedAct ? [focusedAct] : allCoordActs;
-  // The leg *into* the focused stop, taken from the full day (not the
-  // coordinate-filtered list) so the predecessor is the real previous activity.
-  const focusedMode = focusedAct
-    ? legTravelMode(activities[activities.indexOf(focusedAct) - 1], focusedAct)
-    : null;
+  // From the full day, not the coordinate-filtered list: the real previous activity.
+  const previousStop = (act: Activity) => activities[activities.indexOf(act) - 1];
   const canAdd = Boolean(onAddActivity) && !focusedAct;
   const tiles = MAP_TILE_URLS[mapTileStyle];
 
@@ -197,7 +200,7 @@ export default function MapView({
       title: pendingTitle.trim(),
       desc: "",
       type: pendingType,
-      map_coordinates: pendingLocation,
+      ...pointPin(pendingLocation),
     });
     setPendingLocation(null);
     setPendingTitle("");
@@ -226,30 +229,7 @@ export default function MapView({
             an entire route, and a real day mixes driving, walking, hiking and
             buses, so one day-long link is wrong for most of its legs. Navigation
             is per leg — on each stop's popup here, and on the itinerary cards. */}
-        {focusedAct && (
-          <>
-            <a
-              href={googleMapsPlaceUrl(focusedAct)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="self-start flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary-dark bg-primary/10 hover:bg-primary/20 px-3 py-1.5 rounded-lg transition-colors"
-            >
-              <ExternalLink size={14} />
-              {t("map.openInGoogleMaps")}
-            </a>
-            {isDrivingMode(focusedMode) && !hasUnverifiedPin(focusedAct) && (
-              <a
-                href={wazeUrl(focusedAct)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="self-start flex items-center gap-1.5 text-xs font-medium text-[#05c8f7] hover:text-[#0499bd] bg-[#05c8f7]/10 hover:bg-[#05c8f7]/20 px-3 py-1.5 rounded-lg transition-colors"
-              >
-                <Navigation size={14} />
-                {t("map.openInWaze")}
-              </a>
-            )}
-          </>
-        )}
+        {focusedAct && <NavigationLinks act={focusedAct} prevAct={previousStop(focusedAct)} />}
         {canAdd && !pendingLocation && (
           <span className="flex items-center gap-1.5 text-xs text-ink-muted">
             <MapPinPlus size={14} />
@@ -257,6 +237,14 @@ export default function MapView({
           </span>
         )}
       </div>
+
+      {tripMeta && onUpdateActivity && !focusedAct && (
+        <LocatePins
+          activities={activities}
+          tripMeta={tripMeta}
+          onUpdateActivity={onUpdateActivity}
+        />
+      )}
 
       {pendingLocation && (
         <div className="flex flex-wrap items-center gap-2 bg-white border border-outline/40 rounded-lg p-2 animate-fade-in">
@@ -327,26 +315,24 @@ export default function MapView({
                   ? {
                       dragend: (e) => {
                         const { lat, lng } = e.target.getLatLng();
-                        onUpdateActivity(act.id, { map_coordinates: { lat, lng } });
+                        onUpdateActivity(act.id, pointPin({ lat, lng }));
                       },
                     }
                   : undefined
               }
             >
-              <Popup>
-                <div className="flex flex-col gap-1">
+              <Tooltip permanent direction="bottom" offset={[0, 2]}>
+                <span dir="auto" className="block max-w-[8.5rem] truncate font-semibold">
+                  {act.title}
+                </span>
+              </Tooltip>
+              <Popup minWidth={240}>
+                <div className="flex flex-col gap-2 text-start">
                   <span className="font-semibold">
                     {labelByAct.get(act) ? `${labelByAct.get(act)}. ` : ""}
                     {act.title}
                   </span>
-                  <a
-                    href={googleMapsPlaceUrl(act)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:text-primary-dark text-xs"
-                  >
-                    {t("map.openInGoogleMaps")}
-                  </a>
+                  <NavigationLinks act={act} prevAct={previousStop(act)} />
                 </div>
               </Popup>
             </Marker>
@@ -366,6 +352,9 @@ export default function MapView({
           )}
         </MapContainer>
       </div>
+      {showRoutes && routePoints.length > 1 && (
+        <p className="text-[11px] text-ink-muted">{t("map.routeNote")}</p>
+      )}
     </div>
   );
 }

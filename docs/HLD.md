@@ -192,6 +192,8 @@ erDiagram
         string podcast_url
         string podcast_brief
         object map_coordinates "lat,lng"
+        string place_name "name, city, country"
+        bool pin_confirmed "not an AI guess"
         float price
         string url
         string directions_car
@@ -219,6 +221,11 @@ erDiagram
   must stay in step with them, and `sanitizeTrip` (`services/tripAi.ts`) rebuilds
   every AI reply field by field — a field it doesn't copy is dropped on every
   parse/chat round-trip.
+- **`Activity.place_name`** ("Colosseum, Rome, Italy") is what map links look up,
+  so Google shows the place itself rather than an anonymous pin at coordinates the
+  AI guessed. `null` means the stop isn't one named place, unset means nobody looked.
+  **`pin_confirmed`** is set only by the app, when a person placed the pin or a place
+  search found it; it isn't in the AI's schema, and `keepPins` restores it after AI edits.
 - **`Activity.map_url`** is a user override for when the AI's coordinates land on
   the wrong place. Pasting a Maps link both replaces the "open in Google Maps"
   target and, when the link carries coordinates, repairs `map_coordinates` — so
@@ -231,8 +238,8 @@ erDiagram
   unset and inferred (`frontend/src/services/travelMode.ts`) from the activity
   itself first — a bus/ferry is transit, a trail is hiking — falling back to
   distance only when the activity says nothing; an explicit value is a user or AI
-  override that always wins. It decides which links a stop offers: Waze only on a
-  driving leg, since it has no walking/cycling/transit mode. There is no
+  override that always wins. It decides which links a stop offers: no Waze on a leg
+  known not to be driven, since it has no walking/cycling/transit mode. There is no
   whole-day route link, because Google Maps applies one `travelmode` to an entire
   route and would therefore be wrong for most legs of a mixed day.
 - **Checklists** ("what we need") hang off both `TripDay` and `TripData`: per-day

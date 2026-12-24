@@ -306,9 +306,19 @@ export const he = {
   // Map view
   "map.noCoords": "אין קואורדינטות להצגה על המפה ביום זה.",
   "map.backToFullDay": "חזרה למפת היום המלאה",
-  "map.openInGoogleMaps": "פתיחה ב-Google Maps",
-  "map.openInWaze": "ניווט ב-Waze",
   "map.clickToAdd": "לחצו על המפה כדי להוסיף פעילות חדשה במיקום זה",
+  "navigation.go": "ניווט",
+  "navigation.goAria": "ניווט ל-{title} ב-Google Maps",
+  "navigation.fromPrevious": "{mode} מהעצירה הקודמת",
+  "map.routeNote": "הקו המקווקו מראה רק את סדר העצירות. לדרך עצמה לחצו על עצירה ואז על ״ניווט״.",
+  "locate.pending": "{count} מיקומים ביום הזה הם הערכה ועלולים להיות לא מדויקים.",
+  "locate.start": "מציאת המיקום המדויק",
+  "locate.searching": "מחפשים מיקום {done} מתוך {total}…",
+  "locate.found": "עודכנו {count} מיקומים.",
+  "locate.notFound": "לא נמצאו: {names}. אפשר לחפש אותם בעריכת הפעילות.",
+  "locate.interrupted": "החיפוש נעצר באמצע. אפשר לנסות שוב.",
+  "locate.undo": "ביטול השינוי",
+  "locate.close": "סגירה",
 
   // Price summary
   "price.empty": "עדיין לא הוזנו מחירים. ניתן להוסיף מחיר לכל פעילות מתוך לוח הזמנים.",

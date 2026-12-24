@@ -526,3 +526,22 @@ describe("createTripAi().enhanceTrip", () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe("place names", () => {
+  it("fills only missing names, and only when asked to", async () => {
+    const trip = tripOf(1, 2);
+    trip.days[0].activities[0] = act("d1a1", { place_name: "Mine, Rome" });
+    const { ai, calls } = fakeAi(() => {
+      const reply = structuredClone(trip);
+      reply.days[0].activities.forEach((a) => (a.place_name = "From the AI, Rome"));
+      return reply;
+    });
+    await ai.enhanceTrip(trip, {}, CFG);
+    expect(calls).toHaveLength(0);
+    const result = await ai.enhanceTrip(trip, { place_names: true }, CFG);
+    expect(result.days[0].activities.map((a) => a.place_name)).toEqual([
+      "Mine, Rome",
+      "From the AI, Rome",
+    ]);
+  });
+});

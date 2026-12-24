@@ -33,7 +33,9 @@ test("builds a trip by hand: search a place, move it to another day, delete and 
   await app.getByRole("button", { name: /קולוסיאום, רומא/ }).click();
   await expect(app.locator(".leaflet-marker-icon")).toBeVisible();
   await app.getByRole("button", { name: "הוספה", exact: true }).click();
-  await expect(app.getByRole("link", { name: /Google Maps/ })).toHaveAttribute("href", /41\.8902/);
+  const mapLink = app.getByRole("link", { name: "פתיחת המיקום ב-Google Maps" });
+  const mapUrl = new URL((await mapLink.getAttribute("href"))!);
+  expect(mapUrl.searchParams.get("query")).toBe(PLACE.display_name);
 
   await app.getByRole("button", { name: "סידור הפעילות" }).click();
   await app.getByRole("combobox", { name: "העברה ליום אחר…" }).selectOption({ label: "יום 3" });

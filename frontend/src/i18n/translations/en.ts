@@ -308,9 +308,20 @@ export const en: Record<TranslationKey, string> = {
   // Map view
   "map.noCoords": "No coordinates to show on the map for this day.",
   "map.backToFullDay": "Back to the full day map",
-  "map.openInGoogleMaps": "Open in Google Maps",
-  "map.openInWaze": "Navigate in Waze",
   "map.clickToAdd": "Click the map to add a new activity at this location",
+  "navigation.go": "Navigate",
+  "navigation.goAria": "Navigate to {title} in Google Maps",
+  "navigation.fromPrevious": "{mode} from the previous stop",
+  "map.routeNote":
+    "The dashed line only shows the order of the stops. For the actual route, tap a stop and then “Navigate”.",
+  "locate.pending": "{count} locations on this day are estimates and may be off.",
+  "locate.start": "Find exact locations",
+  "locate.searching": "Looking up location {done} of {total}…",
+  "locate.found": "{count} locations updated.",
+  "locate.notFound": "Not found: {names}. You can search for them by editing the activity.",
+  "locate.interrupted": "The search stopped partway. You can try again.",
+  "locate.undo": "Undo",
+  "locate.close": "Close",
 
   // Price summary
   "price.empty": "No prices entered yet. You can add a price to each activity from the itinerary.",
