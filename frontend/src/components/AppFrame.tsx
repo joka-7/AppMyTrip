@@ -369,7 +369,7 @@ export default function AppFrame({
               <button
                 onClick={startEditingHeader}
                 aria-label={t("appFrame.editHeaderAria")}
-                className="text-white/70 hover:text-white p-1"
+                className="text-white/70 hover:text-white p-2.5 -m-2.5"
               >
                 <Pencil size={14} />
               </button>

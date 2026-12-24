@@ -211,10 +211,10 @@ export default function MyTripsButton({
                       ? t("cloud.deleteConfirmAria", { name: trip.name })
                       : t("cloud.deleteAria", { name: trip.name })
                   }
-                  className={`p-1 ${
+                  className={`p-2 ${
                     confirmDeleteId === trip.id
                       ? "opacity-100 text-red-600 font-semibold text-[10px] px-1.5"
-                      : "opacity-0 group-hover:opacity-100 focus:opacity-100 text-ink-muted hover:text-red-500"
+                      : "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus:opacity-100 text-ink-muted hover:text-red-500"
                   }`}
                 >
                   {confirmDeleteId === trip.id ? t("cloud.deleteConfirm") : <X size={14} />}

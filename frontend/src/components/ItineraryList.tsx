@@ -354,14 +354,14 @@ export default function ItineraryList({
                         <Icon size={14} />
                         <span>{act.time}</span>
                       </div>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center -my-2.5 -me-2.5">
                         {safeUrl(act.url) && (
                           <a
                             href={safeUrl(act.url)!}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={t("itinerary.urlAria")}
-                            className="text-sky-500 hover:text-sky-700 p-1"
+                            className="text-sky-500 hover:text-sky-700 p-2.5"
                           >
                             <LinkIcon size={14} />
                           </a>
@@ -370,7 +370,7 @@ export default function ItineraryList({
                           <button
                             onClick={() => onShowOnMap(act.id)}
                             aria-label={t("itinerary.showOnMapAria")}
-                            className="text-emerald-500 hover:text-emerald-700 p-1"
+                            className="text-emerald-500 hover:text-emerald-700 p-2.5"
                           >
                             <MapPin size={14} />
                           </button>
@@ -378,7 +378,7 @@ export default function ItineraryList({
                         <button
                           onClick={() => startEdit(act)}
                           aria-label={t("itinerary.editAria")}
-                          className="text-amber-500 hover:text-amber-700 p-1"
+                          className="text-amber-500 hover:text-amber-700 p-2.5"
                         >
                           <Pencil size={14} />
                         </button>
@@ -386,7 +386,7 @@ export default function ItineraryList({
                           <button
                             onClick={() => onDeleteActivity(act.id)}
                             aria-label={t("itinerary.deleteAria")}
-                            className="text-red-500 hover:text-red-700 p-1"
+                            className="text-red-500 hover:text-red-700 p-2.5"
                           >
                             <Trash2 size={14} />
                           </button>
