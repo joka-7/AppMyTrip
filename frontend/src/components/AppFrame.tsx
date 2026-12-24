@@ -373,7 +373,7 @@ export default function AppFrame({
                 )}
               </div>
               <p className={`${density.headerSub} opacity-80`}>
-                {displayDates || t("appFrame.datesFallback")}
+                {displayDates || (!hasTrip && t("appFrame.datesFallback"))}
               </p>
               {appDesign.organizerName && (
                 <p className={`${density.headerSub} opacity-90 mt-0.5`}>

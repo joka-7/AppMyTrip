@@ -138,6 +138,26 @@ describe("AppFrame", () => {
     expect(screen.getByText(/הזינו את תיאור הטיול/)).toBeInTheDocument();
   });
 
+  it.each([
+    ["a trip without dates", [{ dayNum: 1, activities: [] }], false],
+    ["no trip yet", [], true],
+  ])("shows the 'preview will update' line only when it applies: %s", (_name, days, isShown) => {
+    render(
+      <AppFrame
+        tripData={{ title: "", dates: "", days }}
+        appDesign={DEFAULT_APP_DESIGN}
+        agentMessages={[]}
+        chatInput=""
+        onChangeChatInput={vi.fn()}
+        onSendMessage={vi.fn()}
+        chatEndRef={createRef()}
+        onUpdateActivity={vi.fn()}
+        onUpdateTrip={vi.fn()}
+      />,
+    );
+    expect(screen.queryAllByText("התצוגה המקדימה תתעדכן לפי הטקסט")).toHaveLength(isShown ? 1 : 0);
+  });
+
   it("offers to undo the last delete", () => {
     const onUndo = vi.fn();
     render(
