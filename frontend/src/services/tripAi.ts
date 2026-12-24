@@ -43,7 +43,10 @@ export const MAX_TOKENS_FULL_TRIP = 16384;
 export const TRIP_MODELS: Record<SupportedProvider, string> = {
   gemini: "gemini-2.5-flash",
   openai: "gpt-4o-mini",
-  anthropic: "claude-sonnet-4-5-20250929",
+  // modeldispatcher-browser-agent returns only the reply's first content block.
+  // Newer Claude models think by default and can put a thinking block first,
+  // which it would read as an empty reply; Haiku 4.5 doesn't.
+  anthropic: "claude-haiku-4-5",
   groq: "openai/gpt-oss-120b",
 };
 

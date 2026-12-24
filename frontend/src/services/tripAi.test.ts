@@ -231,7 +231,7 @@ describe("agentConfigFrom", () => {
     ]);
     expect(cfg.providers).toEqual([
       { provider: "groq", model: "openai/gpt-oss-120b", apiKeys: ["g1", "g2"] },
-      { provider: "anthropic", model: "claude-sonnet-4-5-20250929", apiKeys: ["a"] },
+      { provider: "anthropic", model: "claude-haiku-4-5", apiKeys: ["a"] },
     ]);
   });
 });

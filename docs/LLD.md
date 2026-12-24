@@ -49,7 +49,7 @@ The public wrappers in `api.ts` keep the old response shapes:
 **Constants.** Output budgets `MAX_TOKENS_CLASSIFY = 1024`,
 `MAX_TOKENS_SCOPED_EDIT = 8192`, `MAX_TOKENS_FULL_TRIP = 16384` (some providers,
 Groq notably, reject a request asking for more than the model allows).
-`TRIP_MODELS`: `gemini-2.5-flash`, `gpt-4o-mini`, `claude-sonnet-4-5-20250929`,
+`TRIP_MODELS`: `gemini-2.5-flash`, `gpt-4o-mini`, `claude-haiku-4-5`,
 `openai/gpt-oss-120b` (Groq). Every prompt embeds a JSON schema from
 `frontend/src/data/` (`tripDataSchema`, `agentResponseSchema`,
 `agentScopedResponseSchema`, `agentDayIntentSchema`).
