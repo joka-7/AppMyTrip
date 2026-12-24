@@ -45,6 +45,7 @@ import ChatPanel from "./ChatPanel";
 import ChecklistPanel, { type ChecklistTarget } from "./ChecklistPanel";
 import ItineraryList from "./ItineraryList";
 import PodcastPlayer from "./PodcastPlayer";
+import MoneyPanel, { type MoneyActions } from "./MoneyPanel";
 import PriceSummary from "./PriceSummary";
 
 // Leaflet + react-leaflet are large and only needed on the map tab — keep them
@@ -81,6 +82,7 @@ const UNDO_LABEL_KEYS: Record<TripUndo["kind"], TranslationKey> = {
   activityMoved: "undo.activityMoved",
   dayDeleted: "undo.dayDeleted",
   checklistItemDeleted: "undo.checklistItemDeleted",
+  expenseDeleted: "undo.expenseDeleted",
 };
 
 /** While the trip is under way, today's day wins over the configured start day. */
@@ -115,6 +117,7 @@ export default function AppFrame({
   onDeleteActivity,
   onMoveActivity,
   onUpdateTrip,
+  moneyActions,
   onAddDay,
   onDeleteDay,
   onMoveDay,
@@ -147,6 +150,8 @@ export default function AppFrame({
   onDeleteActivity?: (dayIndex: number, activityId: string) => void;
   onMoveActivity?: (fromDay: number, activityId: string, toDay: number, toIndex?: number) => void;
   onUpdateTrip: (patch: Partial<Pick<TripData, "title" | "dates" | "photo_album_url">>) => void;
+  /** Omit to show only the planned prices: a shared trip carries no spending. */
+  moneyActions?: MoneyActions;
   /** Appends a new, empty day at the end of the trip. */
   onAddDay?: () => void;
   onDeleteDay?: (dayIndex: number) => void;
@@ -669,7 +674,15 @@ export default function AppFrame({
         )}
 
         {hasTrip && activeTab === "price" && appDesign.visibleTabs.price && (
-          <div className="h-full animate-fade-in print:hidden pdf-hide">
+          <div
+            className={`${moneyActions ? "space-y-4" : "h-full"} animate-fade-in print:hidden pdf-hide`}
+          >
+            {moneyActions && (
+              <>
+                <MoneyPanel tripData={tripData} currency={currency} actions={moneyActions} />
+                <h3 className="font-bold text-ink pt-2">{t("money.plannedPrices")}</h3>
+              </>
+            )}
             <PriceSummary tripData={tripData} currency={currency} />
           </div>
         )}

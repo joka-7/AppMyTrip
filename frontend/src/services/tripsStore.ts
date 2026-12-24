@@ -11,6 +11,7 @@ import type { TripData } from "../api";
 import { type AppDesign, DEFAULT_APP_DESIGN, normalizeAppDesign } from "./appDesign";
 import { clearDraft } from "./draftStore";
 import type { DriveRecord, DriveSync, DriveUser } from "./driveSync";
+import { withoutMoney } from "./tripMoney";
 import { ensureStartWeekday, normalizeTripForLoad } from "./normalizeTrip";
 import {
   decryptJson,
@@ -214,7 +215,7 @@ export function createTripsStore({
   async function publish(stored: StoredTrip, expiresInDays?: number): Promise<ShareSecrets> {
     const existing = stored.share;
     const key = existing?.key ?? generateShareKey();
-    const payload: SharedPayload = { trip: stored.trip, appDesign: stored.appDesign };
+    const payload: SharedPayload = { trip: withoutMoney(stored.trip), appDesign: stored.appDesign };
     const encrypted = await encryptJson(payload, key);
     const expiresAt = expiresInDays ? new Date(now().getTime() + expiresInDays * 86_400_000) : null;
     if (!existing) {
@@ -521,7 +522,7 @@ export function createTripsStore({
       if (!SHARE_ID_PATTERN.test(shareId) || !isSecret(key) || !isSecret(editToken)) {
         throw new SharedTripUnavailableError("This edit link is not valid.");
       }
-      const payload: SharedPayload = { trip: ensureStartWeekday(trip), appDesign };
+      const payload: SharedPayload = { trip: withoutMoney(ensureStartWeekday(trip)), appDesign };
       const encrypted = await encryptJson(payload, key);
       const nonce = toBase64Url(crypto.getRandomValues(new Uint8Array(SHARE_ID_BYTES)));
       await shares.saveEdit(shareId, { ...encrypted, editToken, nonce });

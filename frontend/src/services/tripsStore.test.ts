@@ -4,6 +4,7 @@ import { DEFAULT_APP_DESIGN } from "./appDesign";
 import type { DriveRecord, DriveSync, DriveUser } from "./driveSync";
 import { sha256Hex } from "./shareCrypto";
 import type { SharedTripDoc, SharedTripWrite, SharedTripsBackend } from "./sharedTripsFirestore";
+import { EMPTY_MONEY } from "./tripMoney";
 import {
   SharedTripUnavailableError,
   TripConflictError,
@@ -266,6 +267,19 @@ describe("tripsStore", () => {
   });
 
   describe("shareTrip / loadSharedTrip", () => {
+    it("never publishes the trip's spending, from either kind of link", async () => {
+      const { store } = build();
+      const spent = { ...trip("Rome"), money: { ...EMPTY_MONEY, budget: 987654 } };
+      const id = await store.saveTrip(spent);
+      const view = linkParts(await store.shareTrip(id, spent));
+      expect((await store.loadSharedTrip(view.id, view.key)).trip.money).toBeUndefined();
+
+      const edit = linkParts(await store.createEditLink(id));
+      await store.saveSharedEdit(edit.id, edit.key, edit.editToken!, spent, DEFAULT_APP_DESIGN);
+      expect((await store.loadSharedTrip(view.id, view.key)).trip.money).toBeUndefined();
+      expect((await store.loadTrip(id)).trip.money?.budget).toBe(987654);
+    });
+
     it("stores only ciphertext, and the link's key opens it", async () => {
       const { store, shares } = build();
       const id = await store.saveTrip(trip("Secret Rome"));

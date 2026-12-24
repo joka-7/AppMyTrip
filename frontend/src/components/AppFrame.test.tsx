@@ -49,7 +49,7 @@ describe("AppFrame", () => {
     expect(screen.getByText("Frame Trip")).toBeInTheDocument();
     expect(screen.getByText("Museum")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "תמחור" }));
+    fireEvent.click(screen.getByRole("button", { name: "כסף" }));
     expect(screen.getByText(/סה"כ לטיול|Total/i)).toBeInTheDocument();
   });
 

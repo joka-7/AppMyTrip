@@ -18,6 +18,7 @@ import {
   sanitizeTrip,
   type CompleteFn,
 } from "./tripAi";
+import { EMPTY_MONEY } from "./tripMoney";
 
 const CFG: AgentConfig = {
   providers: [{ provider: "gemini", model: "gemini-2.5-flash", apiKeys: ["k"] }],
@@ -543,5 +544,20 @@ describe("place names", () => {
       "Mine, Rome",
       "From the AI, Rome",
     ]);
+  });
+});
+
+describe("private spending", () => {
+  it("is never part of a prompt", async () => {
+    const trip = { ...tripOf(1), money: { ...EMPTY_MONEY, budget: 987654 } };
+    const { ai, calls } = fakeAi(() => ({
+      updated_trip: tripOf(1),
+      agent_reply: "ok",
+      ...tripOf(1),
+    }));
+    await ai.agentTurn(trip, "make it nicer", null, CFG);
+    await ai.enhanceTrip(trip, { prices: true }, CFG);
+    expect(calls.length).toBeGreaterThan(1);
+    expect(calls.map((call) => call.prompt).join()).not.toContain("987654");
   });
 });

@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import type { Activity, ChecklistItem, EnhanceOptions, TripData, TripDay } from "../api";
+import type {
+  Activity,
+  ChecklistItem,
+  EnhanceOptions,
+  Expense,
+  TripData,
+  TripDay,
+  TripMoney,
+} from "../api";
 import type { ChecklistTarget } from "../components/ChecklistPanel";
 import { tripStartWeekdayIndex } from "../services/hebrewDate";
 import { parseActivityStartTime } from "../services/icsExport";
 import { newActivityId } from "../services/id";
 import { normalizeTripForLoad } from "../services/normalizeTrip";
 import { enhanceActivities, mergeEnhancedActivities } from "../services/tripEnhance";
+import { translate } from "../i18n/store";
+import { EMPTY_MONEY, EXPENSE_CATEGORY_LABEL_KEYS } from "../services/tripMoney";
 
 type TripUpdater = Dispatch<SetStateAction<TripData>>;
 
@@ -41,7 +51,8 @@ const UNDO_VISIBLE_MS = 10_000;
 
 /** The last destructive edit, and how to reverse it on whatever the trip looks like by then. */
 export interface TripUndo {
-  kind: "activityDeleted" | "activityMoved" | "dayDeleted" | "checklistItemDeleted";
+  kind:
+    "activityDeleted" | "activityMoved" | "dayDeleted" | "checklistItemDeleted" | "expenseDeleted";
   /** The deleted/moved thing's name, or the day's number for `dayDeleted`. */
   name: string;
   restore: (trip: TripData) => TripData;
@@ -305,7 +316,35 @@ export function useTripEditing(
     [trip, patchChecklist],
   );
 
+  const handleUpdateMoney = useCallback(
+    (update: (money: TripMoney) => TripMoney) =>
+      setTrip((prev) => ({ ...prev, money: update(prev.money ?? EMPTY_MONEY) })),
+    [setTrip],
+  );
+
+  const handleDeleteExpense = useCallback(
+    (expenseId: string) => {
+      const expenses = trip.money?.expenses ?? [];
+      const position = expenses.findIndex((expense) => expense.id === expenseId);
+      const deleted = expenses[position];
+      if (!deleted) return;
+      const withExpenses = (change: (current: Expense[]) => Expense[]) => (current: TripData) => {
+        const money = current.money ?? EMPTY_MONEY;
+        return { ...current, money: { ...money, expenses: change(money.expenses) } };
+      };
+      setUndo({
+        kind: "expenseDeleted",
+        name: deleted.title || translate(EXPENSE_CATEGORY_LABEL_KEYS[deleted.category]),
+        restore: withExpenses((current) => insertAt(current, position, deleted)),
+      });
+      setTrip(withExpenses((current) => current.filter((expense) => expense.id !== expenseId)));
+    },
+    [trip, setTrip],
+  );
+
   return {
+    handleUpdateMoney,
+    handleDeleteExpense,
     handleUpdateActivity,
     handleAddActivity,
     handleDeleteActivity,

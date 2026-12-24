@@ -402,6 +402,13 @@ links (Waze, directions) are hidden for that stop rather than sending you
 somewhere you've already said is wrong. Drag the pin on the edit form's mini-map
 to fix those too.
 
+### Money
+
+The Money tab tracks what the trip really costs next to the planned prices: expenses in
+any currency (at a rate you enter, so it works offline), a budget, totals per category,
+and who owes whom when several travelers share costs. Expenses are never part of a share
+link or an AI request.
+
 ### "What we need" checklist
 
 A bottom tab listing what to bring, split into a trip-wide section (documents,

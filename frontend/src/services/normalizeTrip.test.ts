@@ -100,6 +100,50 @@ describe("repairTrip", () => {
     expect([fixed.title, fixed.dates]).toEqual(["", ""]);
   });
 
+  it("repairs damaged spending without losing valid expenses", () => {
+    const valid = {
+      id: "e",
+      title: "Ice cream",
+      amount: 4.5,
+      currency: "€",
+      category: "food",
+      dayNum: 1,
+      paidBy: "a",
+      sharedBy: ["a"],
+    };
+    const fixed = repairTrip({
+      title: "",
+      dates: "",
+      days: [],
+      money: {
+        expenses: [valid, null, { id: "x", amount: "oops", category: "?", sharedBy: "a" }],
+        travelers: [{ id: "a", name: "Ana" }, 5],
+        budget: -3,
+        rates: { "€": 4, $: "x" },
+        ratesCurrency: "₪",
+      },
+    });
+    expect(fixed.money).toEqual({
+      expenses: [
+        valid,
+        {
+          id: "x",
+          title: "",
+          amount: 0,
+          currency: "",
+          category: "other",
+          dayNum: null,
+          paidBy: null,
+          sharedBy: [],
+        },
+      ],
+      travelers: [{ id: "a", name: "Ana" }],
+      budget: null,
+      rates: { "€": 4 },
+      ratesCurrency: "₪",
+    });
+  });
+
   it("replaces only the wrongly typed fields of an activity", () => {
     const fixed = repairTrip({
       title: 7,

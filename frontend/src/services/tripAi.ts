@@ -33,6 +33,7 @@ import agentResponseSchema from "../data/agentResponseSchema.json";
 import agentScopedResponseSchema from "../data/agentScopedResponseSchema.json";
 import tripDataSchema from "../data/tripDataSchema.json";
 import { keepPins } from "./placePins";
+import { withoutMoney } from "./tripMoney";
 
 /** Output budgets per call shape. Some providers (Groq notably) reject a
  * request that asks for more than a model allows, however small the prompt. */
@@ -795,7 +796,7 @@ export function createTripAi({ complete }: { complete: CompleteFn }) {
       "end-of-trip activity like a flight home or hotel checkout must always end up on the actual " +
       "last day, not stranded on the day it was originally on.";
     const user =
-      `Current Itinerary: ${JSON.stringify(trip)}\nUser Message: ${message}\n\n` +
+      `Current Itinerary: ${JSON.stringify(withoutMoney(trip))}\nUser Message: ${message}\n\n` +
       `Update the itinerary and reply. ${schemaText(agentResponseSchema)}`;
     return ask(cfg, system, user, readFullTurn);
   }
@@ -851,7 +852,7 @@ export function createTripAi({ complete }: { complete: CompleteFn }) {
       "language to write any new text in (e.g. 'podcast_brief', the directions notes, or checklist " +
       "items) — do not switch to English or any other language. " +
       spec.instruction;
-    const user = `Current Itinerary: ${JSON.stringify(trip)}\n\n${schemaText(tripDataSchema)}`;
+    const user = `Current Itinerary: ${JSON.stringify(withoutMoney(trip))}\n\n${schemaText(tripDataSchema)}`;
     return ask(cfg, system, user, sanitizeTrip);
   }
 

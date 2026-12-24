@@ -5,6 +5,7 @@ import type { AppDesign } from "../services/appDesign";
 import AppFrame from "./AppFrame";
 import type { ChecklistTarget } from "./ChecklistPanel";
 import type { AgentMessage } from "./ChatPanel";
+import type { MoneyActions } from "./MoneyPanel";
 
 export default function PhonePreview({
   tripData,
@@ -23,6 +24,7 @@ export default function PhonePreview({
   onDeleteActivity,
   onMoveActivity,
   onUpdateTrip,
+  moneyActions,
   onAddDay,
   onDeleteDay,
   onMoveDay,
@@ -52,6 +54,7 @@ export default function PhonePreview({
   onDeleteActivity?: (dayIndex: number, activityId: string) => void;
   onMoveActivity?: (fromDay: number, activityId: string, toDay: number, toIndex?: number) => void;
   onUpdateTrip: (patch: Partial<Pick<TripData, "title" | "dates">>) => void;
+  moneyActions?: MoneyActions;
   onAddDay?: () => void;
   onDeleteDay?: (dayIndex: number) => void;
   onMoveDay?: (fromIndex: number, toIndex: number) => void;
@@ -85,6 +88,7 @@ export default function PhonePreview({
         onDeleteActivity={onDeleteActivity}
         onMoveActivity={onMoveActivity}
         onUpdateTrip={onUpdateTrip}
+        moneyActions={moneyActions}
         onAddDay={onAddDay}
         onDeleteDay={onDeleteDay}
         onMoveDay={onMoveDay}

@@ -203,6 +203,27 @@ erDiagram
     }
     TRIP_DAY ||--o{ CHECKLIST_ITEM : "needs for the day"
     TRIP_DATA ||--o{ CHECKLIST_ITEM : "needs for the trip"
+    TRIP_DATA ||--o| TRIP_MONEY : "spending"
+    TRIP_MONEY ||--o{ EXPENSE : has
+    TRIP_MONEY ||--o{ TRAVELER : "split between"
+    TRIP_MONEY {
+        float budget
+        map rates "currency to value in ratesCurrency"
+        string ratesCurrency
+    }
+    EXPENSE {
+        string id
+        float amount
+        string currency
+        string category
+        int dayNum
+        string paidBy "traveler id"
+        list sharedBy "traveler ids, empty = everyone"
+    }
+    TRAVELER {
+        string id
+        string name
+    }
     CHECKLIST_ITEM {
         string id
         string text
@@ -242,6 +263,11 @@ erDiagram
   known not to be driven, since it has no walking/cycling/transit mode. There is no
   whole-day route link, because Google Maps applies one `travelmode` to an entire
   route and would therefore be wrong for most legs of a mixed day.
+- **`TripData.money`** (`services/tripMoney.ts`) is actual spending, next to the
+  planned `Activity.price`. It is private: `withoutMoney` strips it from share links and
+  AI prompts, and `keepMoney` puts it back after an AI edit. It is saved to the owner's
+  Drive and included in an exported trip file. Exchange rates are typed in by the user,
+  and an expense whose currency has no rate is left out of the totals, with a notice.
 - **Checklists** ("what we need") hang off both `TripDay` and `TripData`: per-day
   items for that day's activities, trip-wide items for documents and chargers.
   Tick state is deliberately *not* in the model — it lives in each viewer's

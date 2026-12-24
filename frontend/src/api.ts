@@ -69,6 +69,39 @@ export interface TripDay {
   checklist?: ChecklistItem[];
 }
 
+export type ExpenseCategory = Activity["type"] | "shopping" | "other";
+
+export interface Expense {
+  id: string;
+  title: string;
+  /** In `currency`, not necessarily the trip's. */
+  amount: number;
+  currency: string;
+  category: ExpenseCategory;
+  /** The day of the trip it was paid on, by number; null when not tied to one. */
+  dayNum: number | null;
+  /** `Traveler.id` of whoever paid, or null when nobody was named. */
+  paidBy: string | null;
+  /** `Traveler.id`s sharing it equally; empty means everyone. */
+  sharedBy: string[];
+}
+
+export interface Traveler {
+  id: string;
+  name: string;
+}
+
+/** What the trip actually costs. Private: never shared, and never sent to the AI. */
+export interface TripMoney {
+  expenses: Expense[];
+  travelers: Traveler[];
+  budget: number | null;
+  /** How much one unit of another currency is worth in `ratesCurrency`. */
+  rates: Record<string, number>;
+  /** The trip currency the rates were entered for; they mean nothing in another. */
+  ratesCurrency: string | null;
+}
+
 export interface TripData {
   title: string;
   dates: string;
@@ -81,6 +114,7 @@ export interface TripData {
   startWeekday?: number | null;
   /** Trip-wide essentials (passport, chargers) — things not tied to one day. */
   checklist?: ChecklistItem[];
+  money?: TripMoney;
 }
 
 /** Which optional, LLM-generated extras Step 2 should fill in. */

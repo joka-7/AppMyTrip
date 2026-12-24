@@ -23,6 +23,7 @@ import type { EnhanceOptions, TripData } from "../api";
 import agentResponseSchema from "../data/agentResponseSchema.json";
 import tripDataSchema from "../data/tripDataSchema.json";
 import type { Lang } from "../i18n/store";
+import { withoutMoney } from "./tripMoney";
 
 /** Full name for each app UI language, for embedding into an external-chat
  * prompt instruction (the prompt text itself is always written in English,
@@ -159,7 +160,7 @@ export function buildTripEnhancePrompt(
 
   return (
     `${system}\n\n` +
-    `Current Itinerary: ${JSON.stringify(trip)}\n\n` +
+    `Current Itinerary: ${JSON.stringify(withoutMoney(trip))}\n\n` +
     "Output strict JSON matching this schema, and nothing else — no markdown fences, no commentary: " +
     JSON.stringify(tripDataSchema)
   );
@@ -207,7 +208,7 @@ export function buildAgentTurnPrompt(
 
   return (
     `${instructions}\n\n` +
-    `Current Itinerary: ${JSON.stringify(trip)}\nUser Message: ${userMessage}\n\n` +
+    `Current Itinerary: ${JSON.stringify(withoutMoney(trip))}\nUser Message: ${userMessage}\n\n` +
     "Update the itinerary and reply. Output strict JSON matching this schema, and nothing else " +
     `— no markdown fences, no commentary: ${JSON.stringify(agentResponseSchema)}`
   );

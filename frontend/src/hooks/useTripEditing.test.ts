@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { useTripEditing } from "./useTripEditing";
-import type { Activity, TripData } from "../api";
+import type { Activity, Expense, TripData } from "../api";
+import { EMPTY_MONEY } from "../services/tripMoney";
 import * as tripEnhance from "../services/tripEnhance";
 
 vi.mock("../services/tripEnhance", async (importOriginal) => {
@@ -260,6 +261,17 @@ describe("useTripEditing arranging and undo", () => {
     type: "food",
   });
 
+  const expense = (id: string): Expense => ({
+    id,
+    title: id,
+    amount: 1,
+    currency: "₪",
+    category: "food",
+    dayNum: null,
+    paidBy: null,
+    sharedBy: [],
+  });
+
   function renderEditing() {
     return renderHook(() => {
       const [trip, setTrip] = useState<TripData>({
@@ -273,6 +285,7 @@ describe("useTripEditing arranging and undo", () => {
           { id: "i1", text: "Passport" },
           { id: "i2", text: "Charger" },
         ],
+        money: { ...EMPTY_MONEY, expenses: [expense("e1"), expense("e2")] },
       });
       return { trip, ...useTripEditing(trip, setTrip, {}) };
     });
@@ -310,6 +323,7 @@ describe("useTripEditing arranging and undo", () => {
     ["activityMoved", (e) => e.handleMoveActivity(0, "b", 1)],
     ["dayDeleted", (e) => e.handleDeleteDay(0)],
     ["checklistItemDeleted", (e) => e.handleDeleteChecklistItem(null, "i1")],
+    ["expenseDeleted", (e) => e.handleDeleteExpense("e1")],
   ])("undoes %s, restoring the original trip", (kind, edit) => {
     const { result } = renderEditing();
     const original = result.current.trip;

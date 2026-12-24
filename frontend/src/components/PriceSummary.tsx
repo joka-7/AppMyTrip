@@ -1,6 +1,7 @@
 import type { Activity, TripData } from "../api";
 import { useI18n } from "../i18n/useI18n";
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABEL_KEYS } from "../services/activityTypes";
+import { formatMoney } from "../services/tripMoney";
 
 const ACTIVITY_TYPE_DOT: Record<Activity["type"], string> = {
   attraction: "bg-emerald-500",
@@ -8,10 +9,6 @@ const ACTIVITY_TYPE_DOT: Record<Activity["type"], string> = {
   lodging: "bg-indigo-500",
   transport: "bg-sky-500",
 };
-
-// Number formatting locale per UI language (thousands separators etc.); the
-// currency symbol (₪) is part of the trip data, not the interface language.
-const NUMBER_LOCALE: Record<string, string> = { he: "he-IL", en: "en-US", fr: "fr-FR" };
 
 export default function PriceSummary({
   tripData,
@@ -21,9 +18,7 @@ export default function PriceSummary({
   currency?: string;
 }) {
   const { t, lang } = useI18n();
-  const formatPrice = (value: number): string =>
-    value.toLocaleString(NUMBER_LOCALE[lang] ?? "he-IL", { maximumFractionDigits: 2 });
-  const formatWithCurrency = (value: number): string => `${formatPrice(value)} ${currency}`;
+  const formatWithCurrency = (value: number): string => formatMoney(value, currency, lang);
   const days = tripData.days ?? [];
   const allActivities = days.flatMap((day) => day.activities);
   const grandTotal = allActivities.reduce((sum, act) => sum + (act.price ?? 0), 0);

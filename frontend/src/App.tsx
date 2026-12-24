@@ -39,6 +39,7 @@ import {
 } from "./services/draftStore";
 import { normalizeTripForLoad } from "./services/normalizeTrip";
 import { keepPins } from "./services/placePins";
+import { keepMoney } from "./services/tripMoney";
 import {
   ALL_ENHANCE_OPTIONS,
   effectiveEnhanceOptions,
@@ -479,6 +480,8 @@ function TripBuilder() {
     handleDeleteActivity,
     handleMoveActivity,
     handleUpdateTrip,
+    handleUpdateMoney,
+    handleDeleteExpense,
     handleAddDay,
     handleDeleteDay,
     handleMoveDay,
@@ -572,7 +575,7 @@ function TripBuilder() {
     let cancelled = false;
     try {
       const res = await enhanceTrip(tripData, options, getAllCredentials(), nextSignal());
-      setTripData(normalizeTripForLoad(res.trip_data));
+      setTripData((prev) => normalizeTripForLoad(keepMoney(prev, res.trip_data)));
       setFailedEnhanceOptions(null);
       setApiNotice(null);
     } catch (err) {
@@ -593,7 +596,7 @@ function TripBuilder() {
    * parsed out of a pasted external-AI reply instead of a keyed AI call — see
    * BuilderStep2's no-key escape hatch. */
   const handleExternalEnhanceApplied = (trip: TripData) => {
-    setTripData((prev) => normalizeTripForLoad(keepPins(prev, trip)));
+    setTripData((prev) => normalizeTripForLoad(keepMoney(prev, keepPins(prev, trip))));
     setFailedEnhanceOptions(null);
     setApiNotice(null);
     goToStep(3);
@@ -621,7 +624,7 @@ function TripBuilder() {
       // runs. That second pass only ever *patches* newly-added activities by
       // id into whatever the trip looks like by the time it resolves, so it
       // can never clobber an edit made while it was in flight.
-      setTripData(normalizeTripForLoad(res.trip_data));
+      setTripData((prev) => normalizeTripForLoad(keepMoney(prev, res.trip_data)));
       setAgentMessages((prev) => [...prev, { role: "agent", text: res.agent_reply }]);
       setFailedChatText(null);
 
@@ -676,7 +679,7 @@ function TripBuilder() {
       { role: "user", text: userMessage },
       { role: "agent", text: turn.agentReply },
     ]);
-    setTripData((prev) => normalizeTripForLoad(keepPins(prev, turn.updatedTrip)));
+    setTripData((prev) => normalizeTripForLoad(keepMoney(prev, keepPins(prev, turn.updatedTrip))));
     setChatNotice(null);
     setFailedChatText(null);
   };
@@ -686,6 +689,8 @@ function TripBuilder() {
     isSuggesting: isSuggestingChecklist,
     error: checklistSuggestError,
   } = useChecklistSuggest(tripData, setTripData);
+
+  const moneyActions = { onUpdate: handleUpdateMoney, onDeleteExpense: handleDeleteExpense };
 
   const saveStatusBadge = (
     <SaveStatusBadge
@@ -900,6 +905,7 @@ function TripBuilder() {
               onDeleteActivity={handleDeleteActivity}
               onMoveActivity={handleMoveActivity}
               onUpdateTrip={handleUpdateTrip}
+              moneyActions={moneyActions}
               onAddDay={handleAddDay}
               onDeleteDay={handleDeleteDay}
               onMoveDay={handleMoveDay}
@@ -957,6 +963,7 @@ function TripBuilder() {
                   onDeleteActivity={handleDeleteActivity}
                   onMoveActivity={handleMoveActivity}
                   onUpdateTrip={handleUpdateTrip}
+                  moneyActions={moneyActions}
                   onAddDay={handleAddDay}
                   onDeleteDay={handleDeleteDay}
                   onMoveDay={handleMoveDay}

@@ -1,6 +1,7 @@
 import type { Activity, ChecklistItem, TripData, TripDay } from "../api";
 import { tripStartWeekdayIndex } from "./hebrewDate";
 import { newActivityId } from "./id";
+import { EXPENSE_CATEGORIES } from "./tripMoney";
 
 /**
  * Returns a trip in which every activity has a unique, non-empty `id`.
@@ -119,6 +120,47 @@ const repairDay = (value: Record<string, unknown>, index: number) =>
     { checklist },
   ) as unknown as TripDay;
 
+const positiveOrNull: Fix = (value) => {
+  const parsed = numberOrNull(value);
+  return parsed !== null && parsed > 0 ? parsed : null;
+};
+
+const repairExpense = (value: Record<string, unknown>) =>
+  repairFields(
+    value,
+    {
+      id: (id) => text(id) || newActivityId(),
+      title: text,
+      amount: (amount) => positiveOrNull(amount) ?? 0,
+      currency: text,
+      category: (category) =>
+        (EXPENSE_CATEGORIES as readonly unknown[]).includes(category) ? category : "other",
+      dayNum: (dayNum) => (Number.isInteger(dayNum) ? dayNum : null),
+      paidBy: textOrNull,
+      sharedBy: (ids) => (Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : []),
+    },
+    {},
+  );
+
+const repairMoney: Fix = (value) =>
+  repairFields(
+    isObject(value) ? value : {},
+    {
+      expenses: (expenses) => objects(expenses).map(repairExpense),
+      travelers: (travelers) =>
+        objects(travelers).map((traveler) =>
+          repairFields(traveler, { id: (id) => text(id) || newActivityId(), name: text }, {}),
+        ),
+      budget: positiveOrNull,
+      rates: (rates) =>
+        Object.fromEntries(
+          Object.entries(isObject(rates) ? rates : {}).filter(([, rate]) => positiveOrNull(rate)),
+        ),
+      ratesCurrency: textOrNull,
+    },
+    {},
+  );
+
 /**
  * Makes trip JSON from outside this app (a shared link, an imported file, a
  * Drive record) safe to render: a wrongly typed field crashes the whole screen.
@@ -136,6 +178,7 @@ export function repairTrip(value: unknown): TripData {
       startWeekday: (day) =>
         Number.isInteger(day) && (day as number) >= 0 && (day as number) <= 6 ? day : null,
       checklist,
+      money: repairMoney,
     },
   ) as unknown as TripData;
 }

@@ -5,6 +5,7 @@ import {
   buildTripEnhancePrompt,
   buildTripParsePrompt,
 } from "./externalTripPrompt";
+import { EMPTY_MONEY } from "./tripMoney";
 
 const sampleTrip: TripData = {
   title: "Rome trip",
@@ -138,5 +139,17 @@ describe("buildAgentTurnPrompt", () => {
     const prompt = buildAgentTurnPrompt(sampleTrip, "anything", null, "en");
     expect(prompt).toContain("Write 'agent_reply' in English (the app's current UI language");
     expect(prompt).toContain("otherwise set 'updated_trip.language' to 'en'");
+  });
+});
+
+describe("private spending", () => {
+  const trip = { ...sampleTrip, money: { ...EMPTY_MONEY, budget: 987654 } };
+
+  it.each([
+    ["enhance", buildTripEnhancePrompt(trip, { prices: true }, "en")],
+    ["chat", buildAgentTurnPrompt(trip, "hi", null, "en")],
+  ])("is left out of the %s prompt", (_name, prompt) => {
+    expect(prompt).toContain("Colosseum");
+    expect(prompt).not.toContain("987654");
   });
 });

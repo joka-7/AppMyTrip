@@ -125,6 +125,7 @@ AppMyTrip/
 │   │   ├── mobile-layout.spec.ts
 │   │   ├── mockAi.ts
 │   │   ├── mockDrive.ts
+│   │   ├── money.spec.ts
 │   │   ├── place-names.spec.ts
 │   │   ├── privacy.spec.ts
 │   │   ├── screenshots.spec.ts
@@ -169,6 +170,8 @@ AppMyTrip/
 │   │   │   ├── CloudMenu.tsx
 │   │   │   ├── ErrorBoundary.test.tsx
 │   │   │   ├── ErrorBoundary.tsx
+│   │   │   ├── ExpenseForm.test.tsx
+│   │   │   ├── ExpenseForm.tsx
 │   │   │   ├── ExternalChatLinks.tsx
 │   │   │   ├── FileActions.test.tsx
 │   │   │   ├── FileActions.tsx
@@ -187,6 +190,9 @@ AppMyTrip/
 │   │   │   ├── ManualTripForm.tsx
 │   │   │   ├── MapView.test.tsx
 │   │   │   ├── MapView.tsx
+│   │   │   ├── MoneyPanel.test.tsx
+│   │   │   ├── MoneyPanel.tsx
+│   │   │   ├── MoneySettings.tsx
 │   │   │   ├── MyTripsButton.test.tsx
 │   │   │   ├── MyTripsButton.tsx
 │   │   │   ├── NavigationLinks.test.tsx
@@ -298,6 +304,8 @@ AppMyTrip/
 │   │   │   ├── tripEnhance.ts
 │   │   │   ├── tripFile.test.ts
 │   │   │   ├── tripFile.ts
+│   │   │   ├── tripMoney.test.ts
+│   │   │   ├── tripMoney.ts
 │   │   │   ├── tripsStore.test.ts
 │   │   │   └── tripsStore.ts
 │   │   ├── test/
