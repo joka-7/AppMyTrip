@@ -319,8 +319,8 @@ top-up (see `ALL_ENHANCE_OPTIONS`).
 
 ### 6.8 Persistence & sharing model (private by design)
 Private trips live in the user's Google Drive appDataFolder (`driveSync.ts`, ported
-from KanDOne): one file per device, newest edit per trip wins, deletes kept as
-tombstones. Sharing encrypts `{trip, appDesign}` with AES-256-GCM in the browser
+from KanDOne): one file per device, deletes kept as tombstones. Saved trips autosave,
+and a save over a version this tab has not seen is refused and put to the user. Sharing encrypts `{trip, appDesign}` with AES-256-GCM in the browser
 and stores only `{ciphertext, iv, ownerTokenHash, expiresAt}` in
 `sharedTrips/{shareId}`; the link is `?shared=<id>#k=<key>`. View links are
 read-only; an optional edit link (`&e=<editToken>`) lets its holders replace the

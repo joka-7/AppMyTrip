@@ -4,7 +4,12 @@ import { DEFAULT_APP_DESIGN } from "./appDesign";
 import type { DriveRecord, DriveSync, DriveUser } from "./driveSync";
 import { sha256Hex } from "./shareCrypto";
 import type { SharedTripDoc, SharedTripWrite, SharedTripsBackend } from "./sharedTripsFirestore";
-import { SharedTripUnavailableError, TripNotFoundError, createTripsStore } from "./tripsStore";
+import {
+  SharedTripUnavailableError,
+  TripConflictError,
+  TripNotFoundError,
+  createTripsStore,
+} from "./tripsStore";
 
 const USER: DriveUser = { uid: "u1", email: "a@b.com", displayName: "A" };
 
@@ -169,12 +174,94 @@ describe("tripsStore", () => {
       expect((await store.loadTrip(id)).trip.title).toBe("Rome v2");
     });
 
+    it("still lists every trip when one record has a damaged day", async () => {
+      const { store, drive } = build();
+      drive.records.set("bad", { id: "bad", title: "Damaged", trip: { days: [null] } });
+      await store.saveTrip(trip("Rome"));
+      expect((await store.listTrips()).map((t) => t.name).sort()).toEqual(["Damaged", "Rome"]);
+      expect((await store.loadTrip("bad")).trip.days).toEqual([]);
+    });
+
     it("skips malformed Drive records instead of trusting them", async () => {
       const { store, drive } = build();
       drive.records.set("bad", { id: "bad", trip: "not an object" });
       await store.saveTrip(trip("Rome"));
       expect((await store.listTrips()).map((t) => t.name)).toEqual(["Rome"]);
       await expect(store.loadTrip("bad")).rejects.toBeInstanceOf(TripNotFoundError);
+    });
+  });
+
+  describe("saveTrip when the trip was changed elsewhere", () => {
+    /** Two devices of one account, both holding the same saved trip. */
+    async function twoDevices() {
+      const { store: phone, drive, shares } = build();
+      let clock = Date.now() + 1_000_000;
+      const laptop = createTripsStore({
+        drive: drive as unknown as DriveSync,
+        shares,
+        now: () => new Date((clock += 1000)),
+        storage: null,
+      });
+      const id = await phone.saveTrip(trip("Rome"));
+      await laptop.loadTrip(id);
+      return { phone, laptop, id, drive };
+    }
+
+    it("refuses to overwrite the other device's newer version", async () => {
+      const { phone, laptop, id } = await twoDevices();
+      await laptop.saveTrip(trip("Laptop"), { tripId: id });
+      await expect(phone.saveTrip(trip("Phone"), { tripId: id })).rejects.toMatchObject({
+        name: "TripConflictError",
+        reason: "changed",
+      });
+      expect((await phone.loadTrip(id)).trip.title).toBe("Laptop");
+      await expect(phone.saveTrip(trip("Phone"), { tripId: id })).resolves.toBe(id);
+    });
+
+    it("does not bring back a trip the other device deleted", async () => {
+      const { phone, laptop, id, drive } = await twoDevices();
+      await laptop.deleteTrip(id);
+      await expect(phone.saveTrip(trip("Phone"), { tripId: id })).rejects.toEqual(
+        new TripConflictError("deleted"),
+      );
+      expect(drive.records.size).toBe(0);
+    });
+
+    it("is not a conflict when both devices saved the same content", async () => {
+      const { phone, laptop, id } = await twoDevices();
+      const { trip: loaded, appDesign } = await laptop.loadTrip(id);
+      const edited = { ...loaded, title: "Same" };
+      await laptop.saveTrip(edited, { tripId: id, appDesign });
+      await expect(phone.saveTrip(edited, { tripId: id, appDesign })).resolves.toBe(id);
+    });
+
+    it("resumes from the version a local draft was based on", async () => {
+      const { phone, laptop, id } = await twoDevices();
+      const draftVersion = phone.knownVersion(id) ?? "";
+      await laptop.saveTrip(trip("Laptop"), { tripId: id });
+      await phone.loadTrip(id);
+      phone.resumeFromVersion(id, draftVersion);
+      await expect(phone.saveTrip(trip("Phone"), { tripId: id })).rejects.toBeInstanceOf(
+        TripConflictError,
+      );
+    });
+
+    it("keeps the share link when a save and a publish overlap", async () => {
+      const { phone, id } = await twoDevices();
+      const [link] = await Promise.all([
+        phone.shareTrip(id, trip("Rome")),
+        phone.saveTrip(trip("Edited"), { tripId: id }),
+      ]);
+      expect(await phone.shareLinkFor(id)).toBe(link);
+      expect((await phone.loadTrip(id)).trip.title).toBe("Edited");
+    });
+
+    it("does not save into an account that connected while the save was waiting", async () => {
+      const { store, drive } = build();
+      const saving = store.saveTrip(trip("Mine"));
+      drive.currentUser = () => ({ ...USER, uid: "someone-else" });
+      await expect(saving).rejects.toThrow("The account changed");
+      expect(drive.records.size).toBe(0);
     });
   });
 

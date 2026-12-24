@@ -13,15 +13,18 @@ import type { EnhanceOptions, TripData } from "./api";
 import ApiNotice from "./components/ApiNotice";
 import BuilderStep1 from "./components/BuilderStep1";
 import type { AgentMessage } from "./components/BuilderStep3";
+import ChoiceDialog from "./components/ChoiceDialog";
 import CloudMenu from "./components/CloudMenu";
 import InstallAppButton from "./components/InstallAppButton";
 import MyTripsButton from "./components/MyTripsButton";
 import ProgressBar from "./components/ProgressBar";
+import SaveStatusBadge from "./components/SaveStatusBadge";
 import SettingsMenu from "./components/SettingsMenu";
-import { useBackToClose } from "./hooks/useBackToClose";
+import { isOverlayEntry, useBackToClose } from "./hooks/useBackToClose";
 import { useCancellableCalls } from "./hooks/useCancellableCalls";
 import { useChecklistSuggest } from "./hooks/useChecklistSuggest";
 import { useTripEditing } from "./hooks/useTripEditing";
+import { useTripSaving } from "./hooks/useTripSaving";
 import { DEFAULT_APP_DESIGN, type AppDesign } from "./services/appDesign";
 import { getAllCredentials } from "./services/apiKey";
 import { getAiMode } from "./services/externalChat";
@@ -45,13 +48,17 @@ import {
 import {
   claimDeviceData,
   getCurrentSession,
+  knownVersion,
   loadSharedTrip,
+  loadTrip,
   onAuthChange,
+  resumeFromVersion,
   saveSharedEdit,
   saveTrip,
   shareTrip,
   signInWithGoogle,
   SharedTripUnavailableError,
+  TripConflictError,
 } from "./services/tripsStore";
 import { setLangIfUnset, translate } from "./i18n/store";
 import { useI18n } from "./i18n/useI18n";
@@ -273,11 +280,32 @@ function TripBuilder() {
 
   // Starts empty; populated by parseTrip (or DEMO_TRIP on fallback).
   const [tripData, setTripData] = useState<TripData>(EMPTY_TRIP);
-  // Id of the trip currently being edited, once saved/loaded — null means
-  // "not saved yet", so the next deploy/save creates a new trip rather than
-  // overwriting one. Shared between CloudMenu and BuilderStep4 so both stay
-  // in sync about which trip is "current".
-  const [tripId, setTripId] = useState<string | null>(null);
+  // `tripId` is null until the trip is first saved. Shared between CloudMenu
+  // and BuilderStep4 so both stay in sync about which trip is "current".
+  const {
+    tripId,
+    status: saveStatus,
+    conflict,
+    hasUnsavedChanges,
+    safeContent,
+    canSaveNow,
+    startEditing,
+    detach,
+    save,
+  } = useTripSaving(tripData, setTripData, appDesign);
+  const [isConflictPostponed, setIsConflictPostponed] = useState(false);
+  const [conflictError, setConflictError] = useState<string | null>(null);
+  // Every save that hits the conflict reports a new error, so asks again.
+  useEffect(() => {
+    setIsConflictPostponed(false);
+    setConflictError(null);
+  }, [conflict]);
+  const [isResolvingConflict, setIsResolvingConflict] = useState(false);
+  // Holds the answer callback while the "replace this trip?" question is open.
+  const [answerReplace, setAnswerReplace] = useState<((ok: boolean) => void) | null>(null);
+  const isConflictOpen = conflict !== null && !isConflictPostponed;
+  useBackToClose(isConflictOpen, () => setIsConflictPostponed(true));
+  useBackToClose(answerReplace !== null, () => answerReplace?.(false));
   // Shows the trip full-screen, exactly as AppFrame renders it on a "?shared="
   // link — the actual "final app" look, as opposed to the builder chrome
   // around it. Opened automatically after loading a saved trip from
@@ -307,6 +335,7 @@ function TripBuilder() {
   useEffect(() => {
     window.history.replaceState({ appStep: 1 }, "");
     const onPopState = (e: PopStateEvent) => {
+      if (isOverlayEntry(e.state)) return;
       const state = e.state as { appStep?: number } | null;
       setStep(state?.appStep ?? 1);
     };
@@ -319,16 +348,71 @@ function TripBuilder() {
     window.history.pushState({ appStep: next }, "");
   };
 
+  /** Puts another trip on screen. `isSafe`: nothing is lost if it is replaced before a save. */
+  const openTrip = (
+    trip: TripData,
+    options: { tripId?: string | null; appDesign?: AppDesign; isSafe: boolean },
+  ) => {
+    const design = options.appDesign ?? appDesign;
+    dismissUndo();
+    setTripData(trip);
+    setAppDesign(design);
+    startEditing({
+      trip,
+      appDesign: design,
+      tripId: options.tripId ?? null,
+      isSafe: options.isSafe,
+    });
+  };
+
+  /** Resolves false when the trip on screen has unsaved work the user wants to keep. */
+  const confirmReplace = async (): Promise<boolean> => {
+    if (!hasUnsavedChanges) return true;
+    if (canSaveNow) {
+      try {
+        await save();
+        return true;
+      } catch (err) {
+        console.error(err);
+        // The conflict dialog is already asking about this trip.
+        if (err instanceof TripConflictError) return false;
+      }
+    }
+    return new Promise((resolve) => {
+      setAnswerReplace(() => (ok: boolean) => {
+        setAnswerReplace(null);
+        resolve(ok);
+      });
+    });
+  };
+
+  const resolveConflict = async (resolve: () => Promise<unknown>) => {
+    setConflictError(null);
+    setIsResolvingConflict(true);
+    try {
+      await resolve();
+    } catch (err) {
+      console.error(err);
+      setConflictError(t("conflict.failed"));
+    } finally {
+      setIsResolvingConflict(false);
+    }
+  };
+
+  const loadSavedVersion = async () => {
+    if (!tripId) return;
+    const saved = await loadTrip(tripId);
+    openTrip(saved.trip, { tripId, appDesign: saved.appDesign, isSafe: true });
+  };
+
   const handleProcessText = async () => {
-    if (!rawText.trim()) return;
+    if (!rawText.trim() || !(await confirmReplace())) return;
     setIsProcessing(true);
     setApiNotice(null);
     setFailedEnhanceOptions(null);
     try {
       const res = await parseTrip(rawText, preferences || null, getAllCredentials(), nextSignal());
-      dismissUndo();
-      setTripData(normalizeTripForLoad(res.trip_data));
-      setTripId(null);
+      openTrip(normalizeTripForLoad(res.trip_data), { isSafe: false });
       setAgentMessages(
         res.initial_agent_message
           ? [{ role: "agent", text: res.initial_agent_message }]
@@ -349,9 +433,7 @@ function TripBuilder() {
           ? t("notice.rateLimitedDemo")
           : t(noKey ? "notice.noKeyDemo" : "notice.unreachableDemo"),
       );
-      dismissUndo();
-      setTripData(normalizeTripForLoad(buildDemoTrip()));
-      setTripId(null);
+      openTrip(normalizeTripForLoad(buildDemoTrip()), { isSafe: true });
       setAgentMessages([{ role: "agent", text: t("agent.demo") }]);
       goToStep(2);
     } finally {
@@ -362,21 +444,19 @@ function TripBuilder() {
   /** Continues exactly as handleProcessText's success path would, but from a
    * trip parsed out of a pasted external-AI reply instead of a keyed AI call —
    * see BuilderStep1's no-key escape hatch. */
-  const handleExternalReplyParsed = (tripData: TripData) => {
+  const handleExternalReplyParsed = async (tripData: TripData) => {
+    if (!(await confirmReplace())) return;
     setApiNotice(null);
     setFailedEnhanceOptions(null);
-    dismissUndo();
-    setTripData(normalizeTripForLoad(tripData));
-    setTripId(null);
+    openTrip(normalizeTripForLoad(tripData), { isSafe: false });
     setAgentMessages([{ role: "agent", text: t("agent.initial") }]);
     goToStep(2);
   };
 
-  const handleCreateManualTrip = (trip: TripData) => {
+  const handleCreateManualTrip = async (trip: TripData) => {
+    if (!(await confirmReplace())) return;
     setApiNotice(null);
-    dismissUndo();
-    setTripData(trip);
-    setTripId(null);
+    openTrip(trip, { isSafe: true });
     setAgentMessages([{ role: "agent", text: t("agent.manual") }]);
     goToStep(3);
     // Below `lg` the side-by-side preview is hidden, and that is where
@@ -413,10 +493,8 @@ function TripBuilder() {
     rawTextTouchedRef.current = draft.rawTextTouched;
     setRawText(draft.rawText);
     setPreferences(draft.preferences);
-    dismissUndo();
-    setTripData(draft.tripData);
-    setAppDesign(draft.appDesign);
-    setTripId(draft.tripId);
+    if (draft.tripId && draft.tripVersion) resumeFromVersion(draft.tripId, draft.tripVersion);
+    openTrip(draft.tripData, draft);
     setAgentMessages(draft.agentMessages);
     setEnhanceOptions(draft.enhanceOptions);
     setStep(draft.step);
@@ -444,14 +522,14 @@ function TripBuilder() {
         dismissUndo();
         setTripData(EMPTY_TRIP);
         setAppDesign(DEFAULT_APP_DESIGN);
-        setTripId(null);
+        detach();
         setAgentMessages([]);
         setEnhanceOptions({});
         setStep(1);
         setPendingDraft(null);
         draftReadyRef.current = true;
       }),
-    [dismissUndo],
+    [dismissUndo, detach],
   );
 
   // Debounced local draft so a refresh mid-build can offer recovery.
@@ -466,12 +544,26 @@ function TripBuilder() {
         tripData,
         appDesign,
         tripId,
+        tripVersion: tripId ? knownVersion(tripId) : null,
+        isSafe: !hasUnsavedChanges,
         agentMessages,
         enhanceOptions,
       });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [step, rawText, preferences, tripData, appDesign, tripId, agentMessages, enhanceOptions]);
+    // `safeContent` changes with every save, which also moves the known version.
+  }, [
+    step,
+    rawText,
+    preferences,
+    tripData,
+    appDesign,
+    tripId,
+    hasUnsavedChanges,
+    safeContent,
+    agentMessages,
+    enhanceOptions,
+  ]);
 
   const handleEnhance = async (options: EnhanceOptions) => {
     setEnhanceOptions(options);
@@ -594,6 +686,14 @@ function TripBuilder() {
     error: checklistSuggestError,
   } = useChecklistSuggest(tripData, setTripData);
 
+  const saveStatusBadge = (
+    <SaveStatusBadge
+      status={saveStatus}
+      onRetry={() => void save().catch((err: unknown) => console.error(err))}
+      onResolveConflict={() => setIsConflictPostponed(false)}
+    />
+  );
+
   return (
     <div className="min-h-screen bg-surface font-sans" dir={dir}>
       {/* Top Navbar */}
@@ -620,12 +720,10 @@ function TripBuilder() {
           <div className="shrink-0">
             <MyTripsButton
               tripId={tripId}
-              onTripIdChange={setTripId}
+              onTripIdChange={detach}
+              onConfirmReplace={confirmReplace}
               onLoadTrip={(trip, loadedTripId, loadedAppDesign) => {
-                dismissUndo();
-                setTripData(trip);
-                setTripId(loadedTripId);
-                setAppDesign(loadedAppDesign);
+                openTrip(trip, { tripId: loadedTripId, appDesign: loadedAppDesign, isSafe: true });
                 setAgentMessages([{ role: "agent", text: t("agent.loaded") }]);
                 // Reaching here means the trip wasn't saved as "Final app" (that
                 // case navigates straight to the real "?shared=" link instead,
@@ -643,8 +741,8 @@ function TripBuilder() {
               appDesign={appDesign}
               tripId={tripId}
               currentStep={step}
-              onTripIdChange={setTripId}
-              onUpdateTrip={handleUpdateTrip}
+              onTripIdChange={detach}
+              onSave={save}
             />
           </div>
           <div className="shrink-0">
@@ -652,11 +750,9 @@ function TripBuilder() {
               tripData={tripData}
               appDesign={appDesign}
               printTargetRef={pdfTargetRef}
-              onImportTrip={(trip, importedAppDesign) => {
-                dismissUndo();
-                setTripData(trip);
-                setTripId(null);
-                setAppDesign(importedAppDesign);
+              onImportTrip={async (trip, importedAppDesign) => {
+                if (!(await confirmReplace())) return;
+                openTrip(trip, { appDesign: importedAppDesign, isSafe: true });
                 setAgentMessages([{ role: "agent", text: t("agent.imported") }]);
                 goToStep(3);
               }}
@@ -670,7 +766,9 @@ function TripBuilder() {
           message={t("draft.recoverPrompt")}
           onDismiss={discardDraft}
           actionLabel={t("draft.restore")}
-          onAction={() => applyDraft(pendingDraft)}
+          onAction={async () => {
+            if (await confirmReplace()) applyDraft(pendingDraft);
+          }}
         />
       )}
 
@@ -689,8 +787,11 @@ function TripBuilder() {
         <div className="no-print flex-1 min-w-0 bg-white rounded-2xl shadow-card border border-outline/20 p-4 sm:p-8 flex flex-col">
           <ProgressBar step={step} maxStepReached={maxStepReached} onStepClick={goToStep} />
 
-          <div className="text-sm font-medium text-ink-muted bg-surface-container self-start px-3 py-1 rounded-full mb-4">
-            {t("nav.step", { step })}
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className="text-sm font-medium text-ink-muted bg-surface-container px-3 py-1 rounded-full">
+              {t("nav.step", { step })}
+            </div>
+            {saveStatusBadge}
           </div>
 
           {/* Dynamic Content based on Step */}
@@ -753,10 +854,7 @@ function TripBuilder() {
                   tripData={tripData}
                   onUpdateTrip={(patch) => handleUpdateTrip(patch)}
                   tripId={tripId}
-                  onSaved={(savedId, title) => {
-                    setTripId(savedId);
-                    setTripData((prev) => ({ ...prev, title }));
-                  }}
+                  onSave={save}
                   onBack={() => goToStep(3)}
                 />
               )}
@@ -837,6 +935,7 @@ function TripBuilder() {
                 <ChevronLeft size={14} />
                 {t("common.back")}
               </button>
+              <div className="ms-auto">{saveStatusBadge}</div>
             </div>
             <div className="flex-1 min-h-0">
               <Suspense fallback={<StepFallback />}>
@@ -874,6 +973,56 @@ function TripBuilder() {
             </div>
           </div>
         </div>
+      )}
+
+      {conflict && isConflictOpen && (
+        <ChoiceDialog
+          title={t(`conflict.${conflict.reason}Title`)}
+          message={t(`conflict.${conflict.reason}Message`)}
+          error={conflictError}
+          isBusy={isResolvingConflict}
+          onCancel={() => setIsConflictPostponed(true)}
+          choices={[
+            ...(conflict.reason === "changed"
+              ? [
+                  {
+                    label: t("conflict.saveCopy"),
+                    onChoose: () =>
+                      resolveConflict(() =>
+                        save({
+                          asCopy: true,
+                          title: t("conflict.copyTitle", { title: tripData.title }),
+                        }),
+                      ),
+                    isPrimary: true,
+                  },
+                  {
+                    label: t("conflict.load"),
+                    onChoose: () => resolveConflict(loadSavedVersion),
+                  },
+                ]
+              : [
+                  {
+                    label: t("conflict.saveAgain"),
+                    onChoose: () => resolveConflict(() => save({ asCopy: true })),
+                    isPrimary: true,
+                  },
+                ]),
+            { label: t("conflict.later"), onChoose: () => setIsConflictPostponed(true) },
+          ]}
+        />
+      )}
+
+      {answerReplace && (
+        <ChoiceDialog
+          title={t("replace.title")}
+          message={t("replace.message")}
+          onCancel={() => answerReplace(false)}
+          choices={[
+            { label: t("replace.keep"), onChoose: () => answerReplace(false), isPrimary: true },
+            { label: t("replace.confirm"), onChoose: () => answerReplace(true) },
+          ]}
+        />
       )}
     </div>
   );

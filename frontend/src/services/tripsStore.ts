@@ -121,6 +121,10 @@ function parseStoredTrip(record: DriveRecord): StoredTrip | null {
   };
 }
 
+function sameContent(stored: StoredTrip, trip: TripData, appDesign: AppDesign): boolean {
+  return JSON.stringify([stored.trip, stored.appDesign]) === JSON.stringify([trip, appDesign]);
+}
+
 function toRecord(stored: StoredTrip): DriveRecord {
   return { ...stored };
 }
@@ -129,6 +133,17 @@ export class TripNotFoundError extends Error {
   constructor() {
     super("Trip not found.");
     this.name = "TripNotFoundError";
+  }
+}
+
+/**
+ * The saved trip is not the one this tab last loaded or saved: it was changed
+ * or deleted elsewhere, so saving over it would lose that change.
+ */
+export class TripConflictError extends Error {
+  constructor(readonly reason: "changed" | "deleted") {
+    super(`The saved trip was ${reason} elsewhere.`);
+    this.name = "TripConflictError";
   }
 }
 
@@ -169,6 +184,19 @@ export function createTripsStore({
   onSignOut?: () => void;
   storage?: Pick<Storage, "getItem" | "setItem"> | null;
 }) {
+  /** The `updatedAt` of each trip as this tab last loaded or saved it. */
+  const knownVersions = new Map<string, string>();
+
+  // Every write reads the trip's record and writes it back whole. Run side by
+  // side, an autosave could write back a record without the share secrets that
+  // a publish had just added, leaving a live link nobody can turn off.
+  let writes: Promise<unknown> = Promise.resolve();
+  function oneAtATime<T>(task: () => Promise<T>): Promise<T> {
+    const result = writes.then(task);
+    writes = result.catch(() => undefined);
+    return result;
+  }
+
   async function loadStoredTrips(): Promise<StoredTrip[]> {
     const { items } = await drive.loadAll(TRIPS);
     return items.flatMap((record) => {
@@ -353,42 +381,76 @@ export function createTripsStore({
         }));
     },
 
-    /** Creates a trip, or overwrites the one with `tripId`, keeping its share secrets. */
+    /**
+     * Creates a trip, or overwrites the one with `tripId`, keeping its share secrets.
+     * Drive has no conditional write, so a change landing between the check and
+     * the upload can still be missed; the window is one request wide.
+     *
+     * Throws:
+     *   TripConflictError: the saved trip is not the version this tab last loaded or saved.
+     */
     async saveTrip(
       trip: TripData,
       options?: { appDesign?: AppDesign; tripId?: string; stage?: TripStage },
     ): Promise<string> {
-      const id = options?.tripId ?? newId();
-      const existing = options?.tripId
-        ? (await loadStoredTrips()).find((t) => t.id === id)
-        : undefined;
-      const tripToSave = ensureStartWeekday(trip);
-      await drive.upsert(
-        TRIPS,
-        toRecord({
-          id,
-          title: tripToSave.title,
-          stage: options?.stage ?? existing?.stage ?? null,
-          updatedAt: now().toISOString(),
-          trip: tripToSave,
-          appDesign: options?.appDesign ?? DEFAULT_APP_DESIGN,
-          share: existing?.share ?? null,
-        }),
-      );
-      return id;
+      const uid = drive.currentUser()?.uid;
+      return oneAtATime(async () => {
+        const id = options?.tripId ?? newId();
+        const tripToSave = ensureStartWeekday(trip);
+        const appDesign = options?.appDesign ?? DEFAULT_APP_DESIGN;
+        const existing = options?.tripId
+          ? (await loadStoredTrips()).find((t) => t.id === id)
+          : undefined;
+        // The save may have waited its turn while another account signed in.
+        if (drive.currentUser()?.uid !== uid) throw new Error("The account changed before saving.");
+        if (options?.tripId && !existing) throw new TripConflictError("deleted");
+        if (
+          existing &&
+          existing.updatedAt !== knownVersions.get(id) &&
+          !sameContent(existing, tripToSave, appDesign)
+        ) {
+          throw new TripConflictError("changed");
+        }
+        const updatedAt = now().toISOString();
+        await drive.upsert(
+          TRIPS,
+          toRecord({
+            id,
+            title: tripToSave.title,
+            stage: options?.stage ?? existing?.stage ?? null,
+            updatedAt,
+            trip: tripToSave,
+            appDesign,
+            share: existing?.share ?? null,
+          }),
+        );
+        knownVersions.set(id, updatedAt);
+        return id;
+      });
     },
 
     async loadTrip(tripId: string): Promise<{ trip: TripData; appDesign: AppDesign }> {
       const stored = await loadStoredTrip(tripId);
+      knownVersions.set(tripId, stored.updatedAt);
       return { trip: stored.trip, appDesign: stored.appDesign };
     },
 
-    /** Unpublishes the trip's share link first, so deleting never leaves a live link behind. */
-    async deleteTrip(tripId: string): Promise<void> {
-      const stored = (await loadStoredTrips()).find((t) => t.id === tripId);
-      if (stored) await unpublish(stored);
-      await drive.remove(TRIPS, tripId);
+    /** The version this tab last loaded or saved, for keeping next to a local draft. */
+    knownVersion: (tripId: string): string | null => knownVersions.get(tripId) ?? null,
+
+    /** Continues from a local draft that was based on `version` of the saved trip. */
+    resumeFromVersion(tripId: string, version: string): void {
+      knownVersions.set(tripId, version);
     },
+
+    /** Unpublishes the trip's share link first, so deleting never leaves a live link behind. */
+    deleteTrip: (tripId: string): Promise<void> =>
+      oneAtATime(async () => {
+        const stored = (await loadStoredTrips()).find((t) => t.id === tripId);
+        if (stored) await unpublish(stored);
+        await drive.remove(TRIPS, tripId);
+        knownVersions.delete(tripId);
+      }),
 
     /**
      * Encrypts the saved trip, publishes the ciphertext and returns its link.
@@ -402,14 +464,16 @@ export function createTripsStore({
       expiresInDays?: number,
     ): Promise<string> {
       if (!shares.isConfigured()) throw new Error("Trip sharing is not configured.");
-      const stored = await loadStoredTrip(tripId);
-      const current: StoredTrip = {
-        ...stored,
-        trip: ensureStartWeekday(trip),
-        appDesign: appDesign ?? stored.appDesign,
-      };
-      const share = await publish(current, expiresInDays);
-      return buildShareUrl(share.id, share.key);
+      return oneAtATime(async () => {
+        const stored = await loadStoredTrip(tripId);
+        const current: StoredTrip = {
+          ...stored,
+          trip: ensureStartWeekday(trip),
+          appDesign: appDesign ?? stored.appDesign,
+        };
+        const share = await publish(current, expiresInDays);
+        return buildShareUrl(share.id, share.key);
+      });
     },
 
     /** The trip's current share link, or null if it was never published. */
@@ -428,19 +492,23 @@ export function createTripsStore({
      * Creates the trip's edit link (or returns the existing one). Anyone who
      * holds it can change the shared trip; the view link stays read-only.
      */
-    async createEditLink(tripId: string): Promise<string> {
-      const { share: existing } = await loadStoredTrip(tripId);
-      if (existing?.editToken) return buildShareUrl(existing.id, existing.key, existing.editToken);
-      const share = await setEditToken(tripId, generateOwnerToken());
-      return buildShareUrl(share.id, share.key, share.editToken ?? undefined);
-    },
+    createEditLink: (tripId: string): Promise<string> =>
+      oneAtATime(async () => {
+        const { share: existing } = await loadStoredTrip(tripId);
+        if (existing?.editToken) {
+          return buildShareUrl(existing.id, existing.key, existing.editToken);
+        }
+        const share = await setEditToken(tripId, generateOwnerToken());
+        return buildShareUrl(share.id, share.key, share.editToken ?? undefined);
+      }),
 
     /** Turns the edit link off: every copy of it stops being able to save. */
-    async disableEditLink(tripId: string): Promise<void> {
-      const { share } = await loadStoredTrip(tripId);
-      if (!share?.editToken) return;
-      await setEditToken(tripId, null);
-    },
+    disableEditLink: (tripId: string): Promise<void> =>
+      oneAtATime(async () => {
+        const { share } = await loadStoredTrip(tripId);
+        if (!share?.editToken) return;
+        await setEditToken(tripId, null);
+      }),
 
     /** Saves a trip through an edit link. No sign-in: the link's key and edit token are the access. */
     async saveSharedEdit(
@@ -459,18 +527,21 @@ export function createTripsStore({
       await shares.saveEdit(shareId, { ...encrypted, editToken, nonce });
     },
 
-    async unpublishTrip(tripId: string): Promise<void> {
-      const stored = await loadStoredTrip(tripId);
-      await unpublish(stored);
-      await drive.upsert(TRIPS, toRecord({ ...stored, share: null }));
-    },
+    unpublishTrip: (tripId: string): Promise<void> =>
+      oneAtATime(async () => {
+        const stored = await loadStoredTrip(tripId);
+        await unpublish(stored);
+        await drive.upsert(TRIPS, toRecord({ ...stored, share: null }));
+      }),
 
     /** Unpublishes every share, then deletes all Drive data and revokes access. */
-    async deleteAllMyData(): Promise<void> {
-      for (const stored of await loadStoredTrips()) await unpublish(stored);
-      await drive.deleteAllSyncedData();
-      onSignOut();
-    },
+    deleteAllMyData: (): Promise<void> =>
+      oneAtATime(async () => {
+        for (const stored of await loadStoredTrips()) await unpublish(stored);
+        await drive.deleteAllSyncedData();
+        knownVersions.clear();
+        onSignOut();
+      }),
 
     /** Opens a share link. No sign-in: the key from the link's #fragment decrypts it. */
     async loadSharedTrip(
@@ -509,6 +580,8 @@ export const {
   listTrips,
   saveTrip,
   loadTrip,
+  knownVersion,
+  resumeFromVersion,
   deleteTrip,
   shareTrip,
   shareLinkFor,

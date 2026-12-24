@@ -15,6 +15,10 @@ export interface BuilderDraft {
   tripData: TripData;
   appDesign: AppDesign;
   tripId: string | null;
+  /** The saved version (see tripsStore's knownVersion) this draft was edited from. */
+  tripVersion: string | null;
+  /** True when everything in the draft is also saved elsewhere. */
+  isSafe: boolean;
   agentMessages: AgentMessage[];
   enhanceOptions: EnhanceOptions;
 }
@@ -47,6 +51,8 @@ export function loadDraft(): BuilderDraft | null {
       tripData: normalizeTripForLoad(parsed.tripData as TripData),
       appDesign: normalizeAppDesign(parsed.appDesign),
       tripId: typeof parsed.tripId === "string" ? parsed.tripId : null,
+      tripVersion: typeof parsed.tripVersion === "string" ? parsed.tripVersion : null,
+      isSafe: parsed.isSafe === true,
       agentMessages: Array.isArray(parsed.agentMessages)
         ? (parsed.agentMessages as AgentMessage[])
         : [],

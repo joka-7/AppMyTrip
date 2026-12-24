@@ -30,7 +30,8 @@ import {
   CUSTOM_CURRENCY,
   type VisibleTabs,
 } from "../services/appDesign";
-import { getCurrentSession, saveTrip, shareTrip, signInWithGoogle } from "../services/tripsStore";
+import type { SaveTrip } from "../hooks/useTripSaving";
+import { getCurrentSession, shareTrip, signInWithGoogle } from "../services/tripsStore";
 import ThemeSelector from "./ThemeSelector";
 
 const FONTS: AppFont[] = ["sans", "rounded", "serif"];
@@ -59,7 +60,7 @@ export default function BuilderStep4({
   tripData,
   onUpdateTrip,
   tripId,
-  onSaved,
+  onSave,
   onBack,
 }: {
   appDesign: AppDesign;
@@ -68,8 +69,8 @@ export default function BuilderStep4({
   onUpdateTrip: (patch: Partial<Pick<TripData, "title" | "photo_album_url">>) => void;
   /** Id of the trip if it was already saved/loaded this session; null for a brand-new trip. */
   tripId: string | null;
-  /** Called once a deploy succeeds, so the parent can track the (possibly new) trip id/name. */
-  onSaved: (tripId: string, title: string) => void;
+  /** Saves the trip on screen, under a new `title` when given, and returns its id. */
+  onSave: SaveTrip;
   onBack: () => void;
 }) {
   const { t, lang } = useI18n();
@@ -141,15 +142,10 @@ export default function BuilderStep4({
     try {
       const namedTrip = { ...tripData, title: tripName.trim() || tripData.title };
       await (getCurrentSession() ?? signInWithGoogle());
-      const savedId = await saveTrip(namedTrip, {
-        appDesign,
-        tripId: asNewCopy ? undefined : (tripId ?? undefined),
-        stage: "final",
-      });
+      const savedId = await onSave({ title: namedTrip.title, asCopy: asNewCopy, stage: "final" });
       const url = await shareTrip(savedId, namedTrip, appDesign, shareDays || undefined);
       setShareUrl(url);
       setStatus("done");
-      onSaved(savedId, namedTrip.title);
     } catch (err) {
       console.error(err);
       setStatus("error");

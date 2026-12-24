@@ -208,8 +208,10 @@ sign-in, scope `drive.appdata`) lets the browser save trips to the Drive
 *appDataFolder* — a hidden folder only this app can read, which the user can wipe
 any time from Drive's "Manage apps". The browser talks to Google directly; no
 AppMyTrip server is in the path (`frontend/src/services/driveSync.ts`). Each
-device writes only its own file and reads everyone's, newest edit per trip wins,
-and deletes are kept as tombstones so a deleted trip never comes back from another
+device writes only its own file and reads everyone's. A trip that was saved once is
+saved again by itself a few seconds after every edit
+(`frontend/src/hooks/useTripSaving.ts`); if another device changed or deleted it
+meanwhile, the app asks what to keep instead of overwriting. Deletes are kept as tombstones so a deleted trip never comes back from another
 device. **Sign out** clears the in-progress trip from the device, and **Delete all
 my data** (in the cloud menu) unpublishes every share link, deletes the Drive files
 and revokes the app's access.

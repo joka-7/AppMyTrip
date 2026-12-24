@@ -32,6 +32,9 @@ vi.mock("./services/tripsStore", () => ({
   signOutOfGoogle: vi.fn(),
   listTrips: vi.fn(),
   saveTrip: vi.fn(),
+  knownVersion: vi.fn(),
+  resumeFromVersion: vi.fn(),
+  TripConflictError: class extends Error {},
   loadTrip: vi.fn(),
   deleteTrip: vi.fn(),
   shareTrip: vi.fn(),
@@ -165,6 +168,26 @@ describe("App builder flow", () => {
     expect(api.parseTrip).not.toHaveBeenCalled();
   });
 
+  it("asks before replacing a trip that was not saved, and keeps it when told to stay", async () => {
+    vi.mocked(api.parseTrip).mockResolvedValueOnce({
+      trip_data: sampleTrip,
+      initial_agent_message: "Welcome!",
+    });
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /צור מבנה אפליקציה ראשוני/ }));
+    await screen.findByText("שיפורים נוספים (אופציונלי)");
+    fireEvent.click(screen.getByRole("button", { name: "חזרה" }));
+
+    fireEvent.click(await screen.findByRole("button", { name: /^נתח מחדש/ }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveAccessibleName(translate("replace.title"));
+    fireEvent.click(within(dialog).getByRole("button", { name: translate("replace.keep") }));
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(api.parseTrip).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("Sample Trip")).toBeInTheDocument();
+  });
+
   // The demo used to replace the user's trip while keeping its tripId, so the
   // next save overwrote the real trip in Drive.
   it("keeps the existing trip and stays on step 1 when re-analyzing it fails", async () => {
@@ -179,6 +202,7 @@ describe("App builder flow", () => {
     vi.mocked(api.parseTrip).mockRejectedValueOnce(new ApiError(401, "No AI key is configured."));
 
     fireEvent.click(await screen.findByRole("button", { name: /^נתח מחדש/ }));
+    fireEvent.click(await screen.findByRole("button", { name: translate("replace.confirm") }));
 
     expect(await screen.findByText(translate("apiError.noKey"))).toBeInTheDocument();
     expect(await screen.findByText("Sample Trip")).toBeInTheDocument();

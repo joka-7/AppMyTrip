@@ -20,5 +20,7 @@ export default defineConfig({
     command: "npm run dev -- --port 5173 --strictPort",
     url: "http://localhost:5173",
     reuseExistingServer: !process.env.CI,
+    // Any non-empty id turns Drive on; e2e/mockDrive.ts answers in Google's place.
+    env: { VITE_GOOGLE_CLIENT_ID: "e2e-client-id" },
   },
 });

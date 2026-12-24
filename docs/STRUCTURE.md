@@ -124,8 +124,10 @@ AppMyTrip/
 │   │   ├── mixed-day.spec.ts
 │   │   ├── mobile-layout.spec.ts
 │   │   ├── mockAi.ts
+│   │   ├── mockDrive.ts
 │   │   ├── privacy.spec.ts
-│   │   └── screenshots.spec.ts
+│   │   ├── screenshots.spec.ts
+│   │   └── trip-sync.spec.ts
 │   ├── firestore-tests/                          # Firestore.rules tests against the Firestore emulator (own package; CI job…
 │   │   ├── firebase.json
 │   │   ├── package-lock.json
@@ -160,6 +162,8 @@ AppMyTrip/
 │   │   │   ├── ChatPanel.tsx
 │   │   │   ├── ChecklistPanel.test.tsx
 │   │   │   ├── ChecklistPanel.tsx
+│   │   │   ├── ChoiceDialog.test.tsx
+│   │   │   ├── ChoiceDialog.tsx
 │   │   │   ├── CloudMenu.test.tsx
 │   │   │   ├── CloudMenu.tsx
 │   │   │   ├── ErrorBoundary.test.tsx
@@ -190,6 +194,8 @@ AppMyTrip/
 │   │   │   ├── PriceSummary.tsx
 │   │   │   ├── ProgressBar.test.tsx
 │   │   │   ├── ProgressBar.tsx
+│   │   │   ├── SaveStatusBadge.test.tsx
+│   │   │   ├── SaveStatusBadge.tsx
 │   │   │   ├── SettingsMenu.test.tsx
 │   │   │   ├── SettingsMenu.tsx
 │   │   │   ├── SharedAppPage.test.tsx
@@ -218,7 +224,9 @@ AppMyTrip/
 │   │   │   ├── useTripBranding.test.ts
 │   │   │   ├── useTripBranding.ts
 │   │   │   ├── useTripEditing.test.ts
-│   │   │   └── useTripEditing.ts
+│   │   │   ├── useTripEditing.ts
+│   │   │   ├── useTripSaving.test.ts
+│   │   │   └── useTripSaving.ts
 │   │   ├── i18n/                                 # UI language store + he/en/fr dictionaries
 │   │   │   ├── translations/
 │   │   │   │   ├── en.ts

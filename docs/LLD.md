@@ -259,7 +259,8 @@ flowchart TB
 | `BuilderStep1` | Paste text + preferences (free text, e.g. dietary/accessibility); submit → parse | "continue without reprocessing" when a trip already exists. `ManualTripForm` builds an empty trip (name, start date, day count) with no AI and goes to Step 3, opening the app full-screen on phones |
 | `BuilderStep2` | Opt-in enhancement checkboxes → `EnhanceOptions` | Skip/back; select-all; loading state during enhance |
 | `BuilderStep3` | Chat step + edit trip dates | Continue → Step 4; shows language |
-| `BuilderStep4` | Theme + share lifetime + deploy/save/share | Calls `getCurrentSession()`/`signInWithGoogle`, `saveTrip`, `shareTrip`; "update existing" vs "save as new copy"; copyable share link |
+| `SaveStatusBadge`, `ChoiceDialog` | Where the trip is saved (step row and full-screen app); modal question with focus trap | See 5.4 |
+| `BuilderStep4` | Theme + share lifetime + deploy/save/share | Calls `getCurrentSession()`/`signInWithGoogle`, `onSave`, `shareTrip`; "update existing" vs "save as new copy"; copyable share link |
 | `CloudMenu` | Navbar cloud icon: sign in, save, list/load/delete/share trips | Uses `tripsStore`; keeps `tripId` in sync with `TripBuilder` |
 | `SettingsMenu` → `AiSettingsPanel` | BYO-key UI in navbar | Mode choice (own key vs external chat app); reads/writes `services/apiKey` per provider |
 | `ApiNotice` | Dismissible fallback banner | Driven by `apiNotice` state |
@@ -294,7 +295,7 @@ flowchart TB
 | `driveSync.ts` | `createDriveSync` → `signIn`, `signOut`, `onAuthChange`, `loadAll`, `upsert`, `remove`, `deleteAllSyncedData` | Google Drive appDataFolder sync, ported from KanDOne: per-device files, tombstones, `nextStamp`, Web Locks, retries, native-auth hook |
 | `shareCrypto.ts` | `encryptJson`, `decryptJson`, `generateShareKey`, `generateOwnerToken`, `sha256Hex` | AES-256-GCM via WebCrypto; base64url keys; hex SHA-256 matching the rules' `toHexString().lower()` |
 | `sharedTripsFirestore.ts` | `firestoreSharedTrips` (`create`, `update`, `get`) | Ciphertext-only `sharedTrips` docs; `get` returns null for missing/revoked/expired |
-| `tripsStore.ts` | `createTripsStore` + bound `onAuthChange`, `getCurrentSession`, `signInWithGoogle`, `signOutOfGoogle`, `listTrips`, `saveTrip`, `loadTrip`, `deleteTrip`, `shareTrip`, `shareLinkFor`, `unpublishTrip`, `deleteAllMyData`, `loadSharedTrip` | Trips in Drive (collection `trips`); a trip's share secrets `{id, key, ownerToken, nextOwnerToken}` live in its Drive record; `deleteTrip` unpublishes first; sign-out clears the device draft |
+| `tripsStore.ts` | `createTripsStore` + bound `onAuthChange`, `getCurrentSession`, `signInWithGoogle`, `signOutOfGoogle`, `listTrips`, `saveTrip`, `loadTrip`, `knownVersion`, `resumeFromVersion`, `deleteTrip`, `shareTrip`, `shareLinkFor`, `unpublishTrip`, `deleteAllMyData`, `loadSharedTrip` | Trips in Drive (collection `trips`); a trip's share secrets `{id, key, ownerToken, nextOwnerToken}` live in its Drive record; `deleteTrip` unpublishes first; sign-out clears the device draft. `saveTrip` throws `TripConflictError` (`changed`/`deleted`) when the saved trip is not the version this tab last loaded or saved; writes run one at a time so a save and a publish cannot drop each other's changes |
 | `hebrewDate.ts` | `parseTripStartDate`, `hebrewWeekdayLetter` | Parses a start date from the freeform `dates` string (ISO or D/M/Y); returns `null` when none found (weekday omitted rather than guessed); derives per-day Hebrew weekday letters for day tabs |
 | `normalizeTrip.ts` | `normalizeTripForLoad`, `repairTrip`, `ensureActivityIds`, `ensureStartWeekday` | Every trip entering the app (Drive, share link, file, draft, AI) passes through it. `repairTrip` replaces wrongly typed fields and drops non-object days/activities without truncating anything valid, since the result is saved back; `normalizeAppDesign` does the same for the design |
 | `language.ts` | `languageLabel(code)` | ISO 639-1 → Hebrew language name |
@@ -391,6 +392,20 @@ upserts the trip into Drive (new record if `tripId` null / "save as copy") →
 
 Opening that URL routes `App` into `SharedTripViewer` with the id from the query
 and the key from the fragment → `loadSharedTrip(id, key)` decrypts it.
+
+**Autosave and conflicts** (`hooks/useTripSaving.ts`, builder only). The hook owns
+`tripId` and the last content known to be safe; content that differs is unsaved. With
+a `tripId` and a signed-in user it saves 3 s after the last edit, or at once when the
+page is hidden. A failure waits for the next edit, sign-in or `online` event.
+Autosave updates Drive only; a published share changes when the user shares again.
+
+- `TripConflictError` stops autosave and opens `ChoiceDialog`: save this as a copy,
+  load Drive's version, or later. Drive has no conditional write, so a change landing
+  between the check and the upload can still be missed.
+- Replacing the trip on screen (load, import, new, re-parse, restore draft) goes
+  through `confirmReplace` in `App.tsx`: it saves first when it can, else asks.
+- The local draft keeps `tripVersion` and `isSafe`, so a restored draft is checked
+  against the version it was edited from.
 
 ### 5.5 Re-apply Step 2 enhancements to new activities (client-side)
 

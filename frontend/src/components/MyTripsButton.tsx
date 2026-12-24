@@ -32,11 +32,14 @@ const STAGE_LABEL_KEYS: Record<TripStage, TranslationKey> = {
 export default function MyTripsButton({
   tripId,
   onTripIdChange,
+  onConfirmReplace,
   onLoadTrip,
 }: {
   /** Id of the trip currently being edited — used to clear it if that exact trip gets deleted. */
   tripId: string | null;
   onTripIdChange: (tripId: string | null) => void;
+  /** Resolves false when the user would rather keep the unsaved trip on screen. */
+  onConfirmReplace: () => Promise<boolean>;
   onLoadTrip: (trip: TripData, tripId: string, appDesign: AppDesign) => void;
 }) {
   const { t } = useI18n();
@@ -105,6 +108,7 @@ export default function MyTripsButton({
         window.location.assign(link);
         return;
       }
+      if (!(await onConfirmReplace())) return;
       const { trip: loaded, appDesign: loadedAppDesign } = await loadTrip(trip.id);
       onLoadTrip(loaded, trip.id, loadedAppDesign);
       closePanel();

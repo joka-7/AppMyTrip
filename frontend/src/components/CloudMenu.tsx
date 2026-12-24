@@ -3,6 +3,7 @@ import { Cloud, CloudOff, LogOut, PencilLine, Save, Share2, Trash2, X } from "lu
 import type { TripData } from "../api";
 import { useDismissable } from "../hooks/useDismissable";
 import { useBackToClose } from "../hooks/useBackToClose";
+import type { SaveTrip } from "../hooks/useTripSaving";
 import { useI18n, type TranslationKey } from "../i18n/useI18n";
 import LinkDisplay from "./LinkDisplay";
 import { appendErrorDetail } from "../services/errorMessage";
@@ -14,7 +15,6 @@ import {
   disableEditLink,
   editLinkFor,
   onAuthChange,
-  saveTrip,
   shareTrip,
   signInWithGoogle,
   signOutOfGoogle,
@@ -51,7 +51,7 @@ export default function CloudMenu({
   tripId,
   currentStep,
   onTripIdChange,
-  onUpdateTrip,
+  onSave,
 }: {
   tripData: TripData;
   appDesign: AppDesign;
@@ -60,10 +60,8 @@ export default function CloudMenu({
   /** Current builder step (1-4) — used as the default "save as" stage. */
   currentStep: number;
   onTripIdChange: (tripId: string | null) => void;
-  /** Applies a renamed title back to the trip being edited, so a name typed
-   * into the save box (see BuilderStep4's own name field for the same idea)
-   * sticks around instead of only living in the saved Firestore doc. */
-  onUpdateTrip: (patch: Partial<Pick<TripData, "title">>) => void;
+  /** Saves the trip on screen, under a new `title` when given, and returns its id. */
+  onSave: SaveTrip;
 }) {
   const { t } = useI18n();
   const [email, setEmail] = useState<string | null>(null);
@@ -210,13 +208,7 @@ export default function CloudMenu({
     setShareUrl(null);
     try {
       const namedTrip = { ...tripData, title: saveName.trim() || tripData.title };
-      const savedId = await saveTrip(namedTrip, {
-        appDesign,
-        tripId: tripId ?? undefined,
-        stage: saveStage,
-      });
-      onTripIdChange(savedId);
-      onUpdateTrip({ title: namedTrip.title });
+      const savedId = await onSave({ title: namedTrip.title, stage: saveStage });
       // "Final app" means the actual finished/shared app, not a look-alike —
       // so publish it for real, the same as the Share button does, instead of
       // just labeling it "final" without anything backing that up.
@@ -275,6 +267,9 @@ export default function CloudMenu({
     setNotice(null);
     setShareUrl(null);
     try {
+      // Publishing writes this trip to Drive too, so it must pass the same
+      // check as a save: never over a newer version from another device.
+      await onSave();
       const link = await shareTrip(tripId, tripData, appDesign, shareDays || undefined);
       setShareUrl(link);
       // The share itself succeeded regardless of whether the clipboard write

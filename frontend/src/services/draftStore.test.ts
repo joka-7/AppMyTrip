@@ -19,7 +19,9 @@ const sample: BuilderDraftInput = {
     days: [{ dayNum: 1, activities: [] }],
   },
   appDesign: DEFAULT_APP_DESIGN,
-  tripId: null,
+  tripId: "trip-1",
+  tripVersion: "2026-01-01T00:00:00.000Z",
+  isSafe: true,
   agentMessages: [{ role: "agent", text: "hi" }],
   enhanceOptions: { prices: true },
 };
@@ -40,6 +42,17 @@ describe("draftStore", () => {
     expect(loaded?.tripData.title).toBe("Rome");
     expect(loaded?.enhanceOptions).toEqual({ prices: true });
     expect(loaded?.version).toBe(1);
+    expect(loaded).toMatchObject({
+      tripId: "trip-1",
+      tripVersion: "2026-01-01T00:00:00.000Z",
+      isSafe: true,
+    });
+  });
+
+  it("treats a draft from before saved versions were recorded as unsaved", () => {
+    const old = { ...sample, tripVersion: undefined, isSafe: undefined };
+    localStorage.setItem("appmytrip.builderDraft.v1", JSON.stringify({ version: 1, ...old }));
+    expect(loadDraft()).toMatchObject({ tripVersion: null, isSafe: false });
   });
 
   it("treats trips with days (or touched raw text) as recoverable", () => {
