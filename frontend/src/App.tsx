@@ -372,6 +372,18 @@ function TripBuilder() {
     goToStep(2);
   };
 
+  const handleCreateManualTrip = (trip: TripData) => {
+    setApiNotice(null);
+    dismissUndo();
+    setTripData(trip);
+    setTripId(null);
+    setAgentMessages([{ role: "agent", text: t("agent.manual") }]);
+    goToStep(3);
+    // Below `lg` the side-by-side preview is hidden, and that is where
+    // activities are added, so go straight to it.
+    if (!window.matchMedia?.("(min-width: 1024px)").matches) setPreviewOpen(true);
+  };
+
   // Remembered so activities added later via chat can get the same Step 2 extras.
   const [enhanceOptions, setEnhanceOptions] = useState<EnhanceOptions>({});
   // Set only when handleEnhance fails, so ApiNotice can offer a one-click
@@ -695,6 +707,7 @@ function TripBuilder() {
                 onContinueWithoutReprocessing={() => goToStep(2)}
                 aiMode={getAiMode()}
                 onExternalReplyParsed={handleExternalReplyParsed}
+                onCreateManualTrip={handleCreateManualTrip}
               />
             )}
             <Suspense fallback={<StepFallback />}>

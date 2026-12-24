@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import App from "./App";
 import * as tripsStore from "./services/tripsStore";
 import * as api from "./api";
@@ -147,6 +147,22 @@ describe("App builder flow", () => {
     fireEvent.click(screen.getByRole("button", { name: /צור מבנה אפליקציה ראשוני/ }));
 
     expect(await screen.findByText(translate("notice.noKeyDemo"))).toBeInTheDocument();
+  });
+
+  it("builds a trip by hand without calling the AI", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "בניית טיול ידנית, בלי AI" }));
+    fireEvent.change(screen.getByLabelText("שם הטיול"), { target: { value: "אתונה" } });
+    fireEvent.change(screen.getByLabelText("כמה ימים?"), { target: { value: "2" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "יצירת הטיול" }));
+
+    // jsdom has no matchMedia, so this is the phone path: the app itself opens.
+    const app = within(await screen.findByRole("dialog"));
+    expect(await app.findByText("אתונה")).toBeInTheDocument();
+    expect(app.getAllByRole("tab")).toHaveLength(2);
+    expect(app.getByText("הוספת פעילות ליום זה")).toBeInTheDocument();
+    expect(api.parseTrip).not.toHaveBeenCalled();
   });
 
   // The demo used to replace the user's trip while keeping its tripId, so the

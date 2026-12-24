@@ -20,6 +20,7 @@ function baseProps(overrides: Partial<Parameters<typeof BuilderStep1>[0]> = {}) 
     onContinueWithoutReprocessing: vi.fn(),
     aiMode: "apiKey" as const,
     onExternalReplyParsed: vi.fn(),
+    onCreateManualTrip: vi.fn(),
     ...overrides,
   };
 }

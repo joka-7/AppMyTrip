@@ -44,6 +44,14 @@ export const fr: Record<TranslationKey, string> = {
   "step1.external.pasteApply": "Utiliser cette réponse",
   "step1.external.invalidReply":
     "Cela ne ressemble pas encore à un voyage valide — vérifiez que vous avez copié toute la réponse (y compris les accolades d'ouverture et de fermeture) et réessayez.",
+  "manualTrip.open": "Créer un voyage à la main, sans IA",
+  "manualTrip.heading": "Nouveau voyage",
+  "manualTrip.title": "Nom du voyage",
+  "manualTrip.titlePlaceholder": "Par exemple : Rome en famille",
+  "manualTrip.startDate": "Date de départ (peut attendre)",
+  "manualTrip.dayCount": "Combien de jours ?",
+  "manualTrip.create": "Créer le voyage",
+  "manualTrip.createReplacing": "Créer un nouveau voyage (remplace l'actuel)",
   "step1.exampleRawText":
     "Salut, nous partons pour Rome après-demain jusqu'à dimanche. Le premier jour, nous atterrissons, allons à l'hôtel près de la place d'Espagne, puis nous explorons le quartier. Le deuxième jour, le Colisée et le Forum, et beaucoup de shopping. Le troisième jour, le Vatican. Il faut aussi trouver où manger.",
 
@@ -492,6 +500,8 @@ export const fr: Record<TranslationKey, string> = {
   "agent.demo":
     "J'ai chargé un voyage d'exemple pour vous montrer comment l'app fonctionne. Pour analyser un vrai texte, configurez votre propre clé API Gemini (bouton « Configurer la clé API » ci-dessus) — ou continuez à éditer manuellement.",
   "agent.loaded": "Le voyage a été chargé. Vous pouvez continuer à éditer.",
+  "agent.manual":
+    "Votre voyage est prêt. Ajoutez des activités à chaque jour dans l'itinéraire, ou demandez-moi de le faire.",
   "agent.imported": "Le voyage a été importé depuis un fichier. Vous pouvez continuer à éditer.",
   "agent.sharedIntro":
     "Envoyez un message pour modifier l'itinéraire — les modifications restent uniquement dans votre navigateur.",

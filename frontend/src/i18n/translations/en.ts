@@ -45,6 +45,14 @@ export const en: Record<TranslationKey, string> = {
   "step1.external.pasteApply": "Use this reply",
   "step1.external.invalidReply":
     "That doesn't look like a valid trip yet — check that you copied the whole reply (including the opening and closing braces) and try again.",
+  "manualTrip.open": "Build a trip by hand, without AI",
+  "manualTrip.heading": "New trip",
+  "manualTrip.title": "Trip name",
+  "manualTrip.titlePlaceholder": "For example: Rome with the family",
+  "manualTrip.startDate": "Start date (you can add it later)",
+  "manualTrip.dayCount": "How many days?",
+  "manualTrip.create": "Create the trip",
+  "manualTrip.createReplacing": "Create a new trip (replaces the current one)",
   "step1.exampleRawText":
     "Hi, we're flying to Rome the day after tomorrow until Sunday. On the first day we land, head to the hotel near the Spanish Steps and then explore the area. On the second day the Colosseum and the Forum, and lots of shopping. On the third day the Vatican. We also need to find places to eat.",
 
@@ -476,6 +484,8 @@ export const en: Record<TranslationKey, string> = {
   "agent.demo":
     "I loaded a sample trip so you can see how the app works. To parse real text, set your own Gemini API key (the 'Set API key' button above) — or keep editing manually.",
   "agent.loaded": "The trip was loaded. You can keep editing.",
+  "agent.manual":
+    "Your trip is ready. Add activities to each day in the itinerary, or ask me to add them.",
   "agent.imported": "The trip was imported from a file. You can keep editing.",
   "agent.sharedIntro":
     "Send a message to change the itinerary — changes here stay only in your browser.",

@@ -22,6 +22,8 @@ and signed by `.github/workflows/android.yml`. See "Android app" below.
 - **Turn free text into a trip app.** Paste WhatsApp messages, a rough itinerary, or
   just jot down ideas — the AI structures it into day-by-day stops with times,
   descriptions, and map coordinates (Step 1).
+- **Or build it by hand, with no AI at all.** Start from a name, a start date and a
+  number of days, then add, reorder and move activities between days, with undo.
 - **Layer on the details you actually want.** Opt in per trip to driving/transit
   directions, estimated prices, a historical audio podcast per site, links to
   attraction/transport sites, an automatically-worked-out travel mode per leg, and a

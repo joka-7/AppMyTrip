@@ -4,6 +4,7 @@ import { PasteExternalReply } from "modeldispatcher-react-ui";
 import "modeldispatcher-react-ui/styles.css";
 import { useI18n, type TranslationKey } from "../i18n/useI18n";
 import { useRotatingHint } from "../hooks/useRotatingHint";
+import ManualTripForm from "./ManualTripForm";
 import ExternalChatLinks from "./ExternalChatLinks";
 import { buildTripParsePrompt } from "../services/externalTripPrompt";
 import { parseExternalTripReply } from "../services/externalTripReply";
@@ -27,6 +28,7 @@ export default function BuilderStep1({
   onContinueWithoutReprocessing,
   aiMode,
   onExternalReplyParsed,
+  onCreateManualTrip,
 }: {
   rawText: string;
   onChangeRawText: (text: string) => void;
@@ -46,6 +48,8 @@ export default function BuilderStep1({
   /** Called with a trip parsed from a pasted external-AI reply — continues
    * exactly as a successful keyed parse would. */
   onExternalReplyParsed: (tripData: TripData) => void;
+  /** Called with an empty trip to fill in by hand, without any AI. */
+  onCreateManualTrip: (tripData: TripData) => void;
 }) {
   const { t, lang } = useI18n();
   const waitHint = useRotatingHint(isProcessing, PARSE_HINTS);
@@ -134,6 +138,10 @@ export default function BuilderStep1({
           )}
         </div>
       )}
+
+      <div className="mt-6 pt-6 border-t border-outline/20">
+        <ManualTripForm hasExistingTrip={hasExistingTrip} onCreate={onCreateManualTrip} />
+      </div>
     </div>
   );
 }
