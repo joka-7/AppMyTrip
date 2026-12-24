@@ -267,6 +267,16 @@ export const he = {
   "itinerary.waze": "Waze",
   "itinerary.editAria": "עריכת פעילות",
   "itinerary.deleteAria": "מחיקת פעילות",
+  "itinerary.arrangeAria": "סידור הפעילות",
+  "itinerary.moveUpAria": "הזזה למעלה",
+  "itinerary.moveDownAria": "הזזה למטה",
+  "itinerary.moveToDay": "העברה ליום אחר…",
+  "undo.activityDeleted": "נמחק: {name}",
+  "undo.activityMoved": "הועבר ליום אחר: {name}",
+  "undo.dayDeleted": "יום {name} נמחק",
+  "undo.checklistItemDeleted": "הוסר מהרשימה: {name}",
+  "undo.action": "ביטול הפעולה",
+  "undo.dismissAria": "סגירת ההודעה",
   "itinerary.editPriceAria": "עריכת מחיר",
 
   // Activity type labels

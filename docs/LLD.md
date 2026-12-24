@@ -196,7 +196,11 @@ shared-viewer below, since both mutate a `TripData` via a `setTrip` callback —
 also exposes `handleAddDay` (append an empty day), `handleDeleteDay(index)`,
 and `handleMoveDay(fromIndex, toIndex)` — one primitive covering
 move-earlier/later and jump-to-start/end — all of which renumber `dayNum` back
-to a gapless `1..N`.
+to a gapless `1..N`. `handleMoveActivity(fromDay, id, toDay, toIndex?)` reorders
+an activity or moves it to another day; without `toIndex`, like a newly added
+activity, it lands by its start time. Deleting an activity, day or checklist item,
+or moving an activity to another day, sets `undo` for 10 seconds: `handleUndo`
+puts the item back into the *current* trip, so edits made in between survive.
 
 **`SharedTripViewer`** is deliberately **local-only**: it loads the trip via
 `loadSharedTrip`, keeps its own `trip`/chat state, and its handlers only call

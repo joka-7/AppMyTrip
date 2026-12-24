@@ -138,6 +138,29 @@ describe("AppFrame", () => {
     expect(screen.getByText(/הזינו את תיאור הטיול/)).toBeInTheDocument();
   });
 
+  it("offers to undo the last delete", () => {
+    const onUndo = vi.fn();
+    render(
+      <AppFrame
+        tripData={{ title: "T", dates: "", days: [{ dayNum: 1, activities: [] }] }}
+        appDesign={DEFAULT_APP_DESIGN}
+        agentMessages={[]}
+        chatInput=""
+        onChangeChatInput={vi.fn()}
+        onSendMessage={vi.fn()}
+        chatEndRef={createRef()}
+        onUpdateActivity={vi.fn()}
+        onUpdateTrip={vi.fn()}
+        undo={{ kind: "activityDeleted", name: "Museum", restore: (trip) => trip }}
+        onUndo={onUndo}
+      />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("נמחק: Museum");
+    fireEvent.click(screen.getByRole("button", { name: "ביטול הפעולה" }));
+    expect(onUndo).toHaveBeenCalledOnce();
+  });
+
   describe("day tabs", () => {
     const longTrip: TripData = {
       title: "Long Trip",

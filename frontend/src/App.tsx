@@ -326,6 +326,7 @@ function TripBuilder() {
     setFailedEnhanceOptions(null);
     try {
       const res = await parseTrip(rawText, preferences || null, getAllCredentials(), nextSignal());
+      dismissUndo();
       setTripData(normalizeTripForLoad(res.trip_data));
       setTripId(null);
       setAgentMessages(
@@ -348,6 +349,7 @@ function TripBuilder() {
           ? t("notice.rateLimitedDemo")
           : t(noKey ? "notice.noKeyDemo" : "notice.unreachableDemo"),
       );
+      dismissUndo();
       setTripData(normalizeTripForLoad(buildDemoTrip()));
       setTripId(null);
       setAgentMessages([{ role: "agent", text: t("agent.demo") }]);
@@ -363,6 +365,7 @@ function TripBuilder() {
   const handleExternalReplyParsed = (tripData: TripData) => {
     setApiNotice(null);
     setFailedEnhanceOptions(null);
+    dismissUndo();
     setTripData(normalizeTripForLoad(tripData));
     setTripId(null);
     setAgentMessages([{ role: "agent", text: t("agent.initial") }]);
@@ -377,10 +380,28 @@ function TripBuilder() {
   // the chosen extras with no easy way back was worse than necessary.
   const [failedEnhanceOptions, setFailedEnhanceOptions] = useState<EnhanceOptions | null>(null);
 
+  const {
+    handleUpdateActivity,
+    handleAddActivity,
+    handleDeleteActivity,
+    handleMoveActivity,
+    handleUpdateTrip,
+    handleAddDay,
+    handleDeleteDay,
+    handleMoveDay,
+    handleAddChecklistItem,
+    handleUpdateChecklistItem,
+    handleDeleteChecklistItem,
+    undo,
+    handleUndo,
+    dismissUndo,
+  } = useTripEditing(tripData, setTripData, effectiveEnhanceOptions(enhanceOptions));
+
   const applyDraft = (draft: BuilderDraft) => {
     rawTextTouchedRef.current = draft.rawTextTouched;
     setRawText(draft.rawText);
     setPreferences(draft.preferences);
+    dismissUndo();
     setTripData(draft.tripData);
     setAppDesign(draft.appDesign);
     setTripId(draft.tripId);
@@ -408,6 +429,7 @@ function TripBuilder() {
         rawTextTouchedRef.current = false;
         setRawText(translate("step1.exampleRawText"));
         setPreferences("");
+        dismissUndo();
         setTripData(EMPTY_TRIP);
         setAppDesign(DEFAULT_APP_DESIGN);
         setTripId(null);
@@ -417,7 +439,7 @@ function TripBuilder() {
         setPendingDraft(null);
         draftReadyRef.current = true;
       }),
-    [],
+    [dismissUndo],
   );
 
   // Debounced local draft so a refresh mid-build can offer recovery.
@@ -555,19 +577,6 @@ function TripBuilder() {
   };
 
   const {
-    handleUpdateActivity,
-    handleAddActivity,
-    handleDeleteActivity,
-    handleUpdateTrip,
-    handleAddDay,
-    handleDeleteDay,
-    handleMoveDay,
-    handleAddChecklistItem,
-    handleUpdateChecklistItem,
-    handleDeleteChecklistItem,
-  } = useTripEditing(setTripData, effectiveEnhanceOptions(enhanceOptions));
-
-  const {
     suggest: handleSuggestChecklist,
     isSuggesting: isSuggestingChecklist,
     error: checklistSuggestError,
@@ -601,6 +610,7 @@ function TripBuilder() {
               tripId={tripId}
               onTripIdChange={setTripId}
               onLoadTrip={(trip, loadedTripId, loadedAppDesign) => {
+                dismissUndo();
                 setTripData(trip);
                 setTripId(loadedTripId);
                 setAppDesign(loadedAppDesign);
@@ -631,6 +641,7 @@ function TripBuilder() {
               appDesign={appDesign}
               printTargetRef={pdfTargetRef}
               onImportTrip={(trip, importedAppDesign) => {
+                dismissUndo();
                 setTripData(trip);
                 setTripId(null);
                 setAppDesign(importedAppDesign);
@@ -775,6 +786,7 @@ function TripBuilder() {
               onUpdateActivity={handleUpdateActivity}
               onAddActivity={handleAddActivity}
               onDeleteActivity={handleDeleteActivity}
+              onMoveActivity={handleMoveActivity}
               onUpdateTrip={handleUpdateTrip}
               onAddDay={handleAddDay}
               onDeleteDay={handleDeleteDay}
@@ -785,6 +797,9 @@ function TripBuilder() {
               onSuggestChecklist={handleSuggestChecklist}
               isSuggestingChecklist={isSuggestingChecklist}
               checklistSuggestError={checklistSuggestError}
+              undo={undo}
+              onUndo={handleUndo}
+              onDismissUndo={dismissUndo}
             />
           </Suspense>
         </div>
@@ -827,6 +842,7 @@ function TripBuilder() {
                   onUpdateActivity={handleUpdateActivity}
                   onAddActivity={handleAddActivity}
                   onDeleteActivity={handleDeleteActivity}
+                  onMoveActivity={handleMoveActivity}
                   onUpdateTrip={handleUpdateTrip}
                   onAddDay={handleAddDay}
                   onDeleteDay={handleDeleteDay}
@@ -837,6 +853,9 @@ function TripBuilder() {
                   onSuggestChecklist={handleSuggestChecklist}
                   isSuggestingChecklist={isSuggestingChecklist}
                   checklistSuggestError={checklistSuggestError}
+                  undo={undo}
+                  onUndo={handleUndo}
+                  onDismissUndo={dismissUndo}
                 />
               </Suspense>
             </div>
@@ -981,6 +1000,7 @@ function SharedTripViewer({
     handleUpdateActivity,
     handleAddActivity,
     handleDeleteActivity,
+    handleMoveActivity,
     handleUpdateTrip,
     handleAddDay,
     handleDeleteDay,
@@ -988,7 +1008,10 @@ function SharedTripViewer({
     handleAddChecklistItem,
     handleUpdateChecklistItem,
     handleDeleteChecklistItem,
-  } = useTripEditing(setLoadedTrip, ALL_ENHANCE_OPTIONS);
+    undo,
+    handleUndo,
+    dismissUndo,
+  } = useTripEditing(trip ?? EMPTY_TRIP, setLoadedTrip, ALL_ENHANCE_OPTIONS);
 
   const {
     suggest: handleSuggestChecklist,
@@ -1033,6 +1056,7 @@ function SharedTripViewer({
         onUpdateActivity={handleUpdateActivity}
         onAddActivity={handleAddActivity}
         onDeleteActivity={handleDeleteActivity}
+        onMoveActivity={handleMoveActivity}
         onUpdateTrip={handleUpdateTrip}
         onAddDay={handleAddDay}
         onDeleteDay={handleDeleteDay}
@@ -1043,7 +1067,11 @@ function SharedTripViewer({
         onSuggestChecklist={handleSuggestChecklist}
         isSuggestingChecklist={isSuggestingChecklist}
         checklistSuggestError={checklistSuggestError}
+        undo={undo}
+        onUndo={handleUndo}
+        onDismissUndo={dismissUndo}
         onImportTrip={(importedTrip, importedAppDesign) => {
+          dismissUndo();
           setTrip(importedTrip);
           setAppDesign(importedAppDesign);
         }}

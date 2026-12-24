@@ -1,7 +1,8 @@
-import { useCallback, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import type { Activity, ChecklistItem, EnhanceOptions, TripData, TripDay } from "../api";
 import type { ChecklistTarget } from "../components/ChecklistPanel";
 import { tripStartWeekdayIndex } from "../services/hebrewDate";
+import { parseActivityStartTime } from "../services/icsExport";
 import { newActivityId } from "../services/id";
 import { normalizeTripForLoad } from "../services/normalizeTrip";
 import { enhanceActivities, mergeEnhancedActivities } from "../services/tripEnhance";
@@ -15,12 +16,62 @@ function renumberDays(days: TripDay[]): TripDay[] {
   return days.map((d, idx) => (d.dayNum === idx + 1 ? d : { ...d, dayNum: idx + 1 }));
 }
 
+function insertAt<T>(items: T[], index: number, item: T): T[] {
+  return [...items.slice(0, index), item, ...items.slice(index)];
+}
+
+/** Adds `activity` before the first one that starts later, or last when it has no start time. */
+function insertByTime(activities: Activity[], activity: Activity): Activity[] {
+  const minutes = (a: Activity) => {
+    const start = parseActivityStartTime(a.time ?? "");
+    return start && start.hours * 60 + start.minutes;
+  };
+  const added = minutes(activity);
+  const laterIndex =
+    added === null
+      ? -1
+      : activities.findIndex((a) => {
+          const existing = minutes(a);
+          return existing !== null && existing > added;
+        });
+  return laterIndex === -1 ? [...activities, activity] : insertAt(activities, laterIndex, activity);
+}
+
+const UNDO_VISIBLE_MS = 10_000;
+
+/** The last destructive edit, and how to reverse it on whatever the trip looks like by then. */
+export interface TripUndo {
+  kind: "activityDeleted" | "activityMoved" | "dayDeleted" | "checklistItemDeleted";
+  /** The deleted/moved thing's name, or the day's number for `dayDeleted`. */
+  name: string;
+  restore: (trip: TripData) => TripData;
+}
+
 /**
  * Shared activity/trip mutation handlers used by both the builder preview and
  * the shared-trip viewer — keeps the enhance-on-add race-safe pattern in one
  * place instead of duplicating ~100 lines across App.tsx.
  */
-export function useTripEditing(setTrip: TripUpdater, enhanceOptions: EnhanceOptions) {
+export function useTripEditing(
+  trip: TripData,
+  setTrip: TripUpdater,
+  enhanceOptions: EnhanceOptions,
+) {
+  const [undo, setUndo] = useState<TripUndo | null>(null);
+  const dismissUndo = useCallback(() => setUndo(null), []);
+
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setTimeout(dismissUndo, UNDO_VISIBLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [undo, dismissUndo]);
+
+  const handleUndo = () => {
+    if (!undo) return;
+    setTrip(undo.restore);
+    setUndo(null);
+  };
+
   const handleUpdateActivity = useCallback(
     (dayIndex: number, activityId: string, patch: Partial<Activity>) => {
       setTrip((prev) => ({
@@ -40,30 +91,41 @@ export function useTripEditing(setTrip: TripUpdater, enhanceOptions: EnhanceOpti
 
   const handleAddActivity = useCallback(
     async (dayIndex: number, activity: Activity) => {
-      let priorTrip: TripData | null = null;
       // Applied immediately via a functional update — safe against whatever
       // else happens to the trip while the enhancement call below is in flight.
-      setTrip((prev) => {
-        priorTrip = prev;
-        return normalizeTripForLoad({
+      setTrip((prev) =>
+        normalizeTripForLoad({
           ...prev,
           days: prev.days.map((d, idx) =>
-            idx !== dayIndex ? d : { ...d, activities: [...d.activities, activity] },
+            idx !== dayIndex ? d : { ...d, activities: insertByTime(d.activities, activity) },
           ),
-        });
-      });
-      if (!priorTrip) return;
-      const enhancedById = await enhanceActivities([activity], priorTrip, enhanceOptions);
+        }),
+      );
+      const enhancedById = await enhanceActivities([activity], trip, enhanceOptions);
       if (enhancedById.size === 0) return;
       // Patches by id into whatever the trip looks like *now* — not a snapshot
       // captured before the await — so edits made in the meantime survive.
       setTrip((prev) => normalizeTripForLoad(mergeEnhancedActivities(prev, enhancedById)));
     },
-    [setTrip, enhanceOptions],
+    [trip, setTrip, enhanceOptions],
   );
 
   const handleDeleteActivity = useCallback(
     (dayIndex: number, activityId: string) => {
+      const activities = trip.days[dayIndex]?.activities ?? [];
+      const position = activities.findIndex((a) => a.id === activityId);
+      const deleted = activities[position];
+      if (!deleted) return;
+      setUndo({
+        kind: "activityDeleted",
+        name: deleted.title,
+        restore: (current) => ({
+          ...current,
+          days: current.days.map((d, idx) =>
+            idx !== dayIndex ? d : { ...d, activities: insertAt(d.activities, position, deleted) },
+          ),
+        }),
+      });
       setTrip((prev) => ({
         ...prev,
         days: prev.days.map((d, idx) =>
@@ -73,7 +135,43 @@ export function useTripEditing(setTrip: TripUpdater, enhanceOptions: EnhanceOpti
         ),
       }));
     },
-    [setTrip],
+    [trip, setTrip],
+  );
+
+  /** Moves an activity to `toIndex` in day `toDay`; without `toIndex` it lands by its start time. */
+  const handleMoveActivity = useCallback(
+    (fromDay: number, activityId: string, toDay: number, toIndex?: number) => {
+      const move = (current: TripData, from: number, to: number, index?: number): TripData => {
+        const moved = current.days[from]?.activities.find((a) => a.id === activityId);
+        if (!moved || !current.days[to]) return current;
+        return {
+          ...current,
+          days: current.days.map((d, idx) => {
+            if (idx !== from && idx !== to) return d;
+            const others = d.activities.filter((a) => a.id !== activityId);
+            if (idx !== to) return { ...d, activities: others };
+            return {
+              ...d,
+              activities:
+                index === undefined
+                  ? insertByTime(others, moved)
+                  : insertAt(others, Math.max(0, index), moved),
+            };
+          }),
+        };
+      };
+      const activities = trip.days[fromDay]?.activities ?? [];
+      const position = activities.findIndex((a) => a.id === activityId);
+      if (fromDay !== toDay && activities[position] && trip.days[toDay]) {
+        setUndo({
+          kind: "activityMoved",
+          name: activities[position].title,
+          restore: (current) => move(current, toDay, fromDay, position),
+        });
+      }
+      setTrip((prev) => move(prev, fromDay, toDay, toIndex));
+    },
+    [trip, setTrip],
   );
 
   const handleUpdateTrip = useCallback(
@@ -98,12 +196,22 @@ export function useTripEditing(setTrip: TripUpdater, enhanceOptions: EnhanceOpti
 
   const handleDeleteDay = useCallback(
     (dayIndex: number) => {
+      const deleted = trip.days[dayIndex];
+      if (!deleted) return;
+      setUndo({
+        kind: "dayDeleted",
+        name: String(deleted.dayNum),
+        restore: (current) => ({
+          ...current,
+          days: renumberDays(insertAt(current.days, dayIndex, deleted)),
+        }),
+      });
       setTrip((prev) => ({
         ...prev,
         days: renumberDays(prev.days.filter((_, idx) => idx !== dayIndex)),
       }));
     },
-    [setTrip],
+    [trip, setTrip],
   );
 
   /** Moves the day at `fromIndex` to `toIndex`, shifting the days in between —
@@ -111,6 +219,8 @@ export function useTripEditing(setTrip: TripUpdater, enhanceOptions: EnhanceOpti
    * (index 0 / last index) with one primitive. */
   const handleMoveDay = useCallback(
     (fromIndex: number, toIndex: number) => {
+      // A pending undo points at days by index, which is about to change.
+      setUndo(null);
       setTrip((prev) => {
         if (
           fromIndex === toIndex ||
@@ -171,15 +281,35 @@ export function useTripEditing(setTrip: TripUpdater, enhanceOptions: EnhanceOpti
 
   const handleDeleteChecklistItem = useCallback(
     (target: ChecklistTarget, itemId: string) => {
+      const checklist = target === null ? trip.checklist : trip.days[target]?.checklist;
+      const items = checklist ?? [];
+      const position = items.findIndex((item) => item.id === itemId);
+      const deleted = items[position];
+      if (!deleted) return;
+      const insert = (list: ChecklistItem[] = []) => insertAt(list, position, deleted);
+      setUndo({
+        kind: "checklistItemDeleted",
+        name: deleted.text,
+        restore: (current) =>
+          target === null
+            ? { ...current, checklist: insert(current.checklist) }
+            : {
+                ...current,
+                days: current.days.map((d, idx) =>
+                  idx !== target ? d : { ...d, checklist: insert(d.checklist) },
+                ),
+              },
+      });
       patchChecklist(target, (items) => items.filter((item) => item.id !== itemId));
     },
-    [patchChecklist],
+    [trip, patchChecklist],
   );
 
   return {
     handleUpdateActivity,
     handleAddActivity,
     handleDeleteActivity,
+    handleMoveActivity,
     handleUpdateTrip,
     handleAddDay,
     handleDeleteDay,
@@ -187,5 +317,8 @@ export function useTripEditing(setTrip: TripUpdater, enhanceOptions: EnhanceOpti
     handleAddChecklistItem,
     handleUpdateChecklistItem,
     handleDeleteChecklistItem,
+    undo,
+    handleUndo,
+    dismissUndo,
   };
 }

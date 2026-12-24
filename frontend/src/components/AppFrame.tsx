@@ -17,9 +17,11 @@ import {
   Plus,
   Smartphone,
   Trash2,
+  Undo2,
   X,
 } from "lucide-react";
 import type { Activity, TripData } from "../api";
+import type { TripUndo } from "../hooks/useTripEditing";
 import { useI18n, type Lang, type TranslationKey } from "../i18n/useI18n";
 import { usePodcastPlayer } from "../hooks/usePodcastPlayer";
 import {
@@ -74,6 +76,13 @@ function weekdayLabel(index: number, lang: Lang): string {
   return new Intl.DateTimeFormat(lang, { weekday: "short" }).format(date);
 }
 
+const UNDO_LABEL_KEYS: Record<TripUndo["kind"], TranslationKey> = {
+  activityDeleted: "undo.activityDeleted",
+  activityMoved: "undo.activityMoved",
+  dayDeleted: "undo.dayDeleted",
+  checklistItemDeleted: "undo.checklistItemDeleted",
+};
+
 /** While the trip is under way, today's day wins over the configured start day. */
 function startDayIndex(trip: TripData, startDay: number): number {
   const days = trip.days ?? [];
@@ -104,6 +113,7 @@ export default function AppFrame({
   onUpdateActivity,
   onAddActivity,
   onDeleteActivity,
+  onMoveActivity,
   onUpdateTrip,
   onAddDay,
   onDeleteDay,
@@ -117,6 +127,9 @@ export default function AppFrame({
   onSuggestChecklist,
   isSuggestingChecklist,
   checklistSuggestError,
+  undo,
+  onUndo,
+  onDismissUndo,
 }: {
   tripData: TripData;
   appDesign: AppDesign;
@@ -132,6 +145,7 @@ export default function AppFrame({
   onUpdateActivity: (dayIndex: number, activityId: string, patch: Partial<Activity>) => void;
   onAddActivity?: (dayIndex: number, activity: Activity) => void;
   onDeleteActivity?: (dayIndex: number, activityId: string) => void;
+  onMoveActivity?: (fromDay: number, activityId: string, toDay: number, toIndex?: number) => void;
   onUpdateTrip: (patch: Partial<Pick<TripData, "title" | "dates" | "photo_album_url">>) => void;
   /** Appends a new, empty day at the end of the trip. */
   onAddDay?: () => void;
@@ -150,6 +164,10 @@ export default function AppFrame({
   onSuggestChecklist?: () => void;
   isSuggestingChecklist?: boolean;
   checklistSuggestError?: string | null;
+  /** The last destructive edit, offered for undo until it times out. */
+  undo?: TripUndo | null;
+  onUndo?: () => void;
+  onDismissUndo?: () => void;
 }) {
   const { t, lang, dir } = useI18n();
   const isRtl = dir === "rtl";
@@ -269,6 +287,9 @@ export default function AppFrame({
     onDeleteActivity?.(safeDayIdx, activityId);
     setFocusActivityId((prev) => (prev === activityId ? null : prev));
   };
+
+  const handleMoveActivity = (activityId: string, toDay: number, toIndex?: number) =>
+    onMoveActivity?.(safeDayIdx, activityId, toDay, toIndex);
 
   // Keeps the view on the day being reordered instead of leaving `activeDay`
   // pointing at whatever day the index now belongs to.
@@ -576,6 +597,15 @@ export default function AppFrame({
                   onDeleteActivity={
                     idx === safeDayIdx && onDeleteActivity ? handleDeleteActivity : undefined
                   }
+                  arrange={
+                    idx === safeDayIdx && onMoveActivity
+                      ? {
+                          dayNums: days.map((other) => other.dayNum),
+                          dayIndex: idx,
+                          onMove: handleMoveActivity,
+                        }
+                      : undefined
+                  }
                   onShowOnMap={
                     idx === safeDayIdx && appDesign.visibleTabs.map ? handleShowOnMap : undefined
                   }
@@ -668,6 +698,31 @@ export default function AppFrame({
             error={podcastError}
             onClose={stop}
           />
+        </div>
+      )}
+
+      {undo && onUndo && (
+        <div
+          role="status"
+          className="no-print shrink-0 flex items-center gap-2 bg-ink text-white text-sm ps-4 pe-2 py-1.5"
+        >
+          <span className="flex-1 min-w-0 truncate">
+            {t(UNDO_LABEL_KEYS[undo.kind], { name: undo.name })}
+          </span>
+          <button
+            onClick={onUndo}
+            className="shrink-0 flex items-center gap-1.5 font-semibold px-3 py-2 rounded-lg hover:bg-white/10"
+          >
+            <Undo2 size={16} />
+            {t("undo.action")}
+          </button>
+          <button
+            onClick={onDismissUndo}
+            aria-label={t("undo.dismissAria")}
+            className="shrink-0 p-2.5 rounded-lg hover:bg-white/10"
+          >
+            <X size={16} />
+          </button>
         </div>
       )}
 

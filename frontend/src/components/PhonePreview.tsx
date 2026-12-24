@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import type { Activity, TripData } from "../api";
+import type { TripUndo } from "../hooks/useTripEditing";
 import type { AppDesign } from "../services/appDesign";
 import AppFrame from "./AppFrame";
 import type { ChecklistTarget } from "./ChecklistPanel";
@@ -20,6 +21,7 @@ export default function PhonePreview({
   onUpdateActivity,
   onAddActivity,
   onDeleteActivity,
+  onMoveActivity,
   onUpdateTrip,
   onAddDay,
   onDeleteDay,
@@ -30,6 +32,9 @@ export default function PhonePreview({
   onSuggestChecklist,
   isSuggestingChecklist,
   checklistSuggestError,
+  undo,
+  onUndo,
+  onDismissUndo,
 }: {
   tripData: TripData;
   appDesign: AppDesign;
@@ -45,6 +50,7 @@ export default function PhonePreview({
   onUpdateActivity: (dayIndex: number, activityId: string, patch: Partial<Activity>) => void;
   onAddActivity: (dayIndex: number, activity: Activity) => void;
   onDeleteActivity?: (dayIndex: number, activityId: string) => void;
+  onMoveActivity?: (fromDay: number, activityId: string, toDay: number, toIndex?: number) => void;
   onUpdateTrip: (patch: Partial<Pick<TripData, "title" | "dates">>) => void;
   onAddDay?: () => void;
   onDeleteDay?: (dayIndex: number) => void;
@@ -55,6 +61,10 @@ export default function PhonePreview({
   onSuggestChecklist?: () => void;
   isSuggestingChecklist?: boolean;
   checklistSuggestError?: string | null;
+  /** The last destructive edit, offered for undo until it times out. */
+  undo?: TripUndo | null;
+  onUndo?: () => void;
+  onDismissUndo?: () => void;
 }) {
   return (
     <div className="w-[350px] h-[700px] border-[12px] border-ink rounded-[2.5rem] overflow-hidden flex flex-col bg-surface shadow-2xl relative mx-auto print:w-full print:h-auto print:border-0 print:rounded-none print:shadow-none print:overflow-visible pdf-frame">
@@ -73,6 +83,7 @@ export default function PhonePreview({
         onUpdateActivity={onUpdateActivity}
         onAddActivity={onAddActivity}
         onDeleteActivity={onDeleteActivity}
+        onMoveActivity={onMoveActivity}
         onUpdateTrip={onUpdateTrip}
         onAddDay={onAddDay}
         onDeleteDay={onDeleteDay}
@@ -83,6 +94,9 @@ export default function PhonePreview({
         onSuggestChecklist={onSuggestChecklist}
         isSuggestingChecklist={isSuggestingChecklist}
         checklistSuggestError={checklistSuggestError}
+        undo={undo}
+        onUndo={onUndo}
+        onDismissUndo={onDismissUndo}
       />
     </div>
   );

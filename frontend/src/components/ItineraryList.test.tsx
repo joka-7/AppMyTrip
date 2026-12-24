@@ -338,4 +338,28 @@ describe("ItineraryList map link editing", () => {
       expect.objectContaining({ travel_mode: "bicycling" }),
     );
   });
+
+  it("moves an activity up, down and to another day from its arrange row", () => {
+    const onMove = vi.fn();
+    render(
+      <ItineraryList
+        activities={activities}
+        themeClass=""
+        playingPodcast={null}
+        onPlayPodcast={vi.fn()}
+        onUpdateActivity={vi.fn()}
+        arrange={{ dayNums: [1, 2, 3], dayIndex: 1, onMove }}
+      />,
+    );
+
+    fireEvent.click(screen.getAllByRole("button", { name: "סידור הפעילות" })[0]);
+    expect(screen.getByRole("button", { name: "הזזה למעלה" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "הזזה למטה" }));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "2" } });
+
+    expect(onMove.mock.calls).toEqual([
+      ["a1", 1, 1],
+      ["a1", 2],
+    ]);
+  });
 });

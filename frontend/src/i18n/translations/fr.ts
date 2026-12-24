@@ -274,6 +274,16 @@ export const fr: Record<TranslationKey, string> = {
   "itinerary.waze": "Waze",
   "itinerary.editAria": "Modifier l'activité",
   "itinerary.deleteAria": "Supprimer l'activité",
+  "itinerary.arrangeAria": "Réorganiser l'activité",
+  "itinerary.moveUpAria": "Monter",
+  "itinerary.moveDownAria": "Descendre",
+  "itinerary.moveToDay": "Déplacer vers un autre jour…",
+  "undo.activityDeleted": "Supprimé : {name}",
+  "undo.activityMoved": "Déplacé vers un autre jour : {name}",
+  "undo.dayDeleted": "Jour {name} supprimé",
+  "undo.checklistItemDeleted": "Retiré de la liste : {name}",
+  "undo.action": "Annuler l'action",
+  "undo.dismissAria": "Fermer le message",
   "itinerary.editPriceAria": "Modifier le prix",
 
   // Activity type labels

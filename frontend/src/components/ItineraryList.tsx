@@ -1,5 +1,8 @@
 import { useState } from "react";
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Bed,
   Landmark,
   Link as LinkIcon,
@@ -61,6 +64,7 @@ export default function ItineraryList({
   onUpdateActivity,
   onAddActivity,
   onDeleteActivity,
+  arrange,
   onShowOnMap,
   isLocalOnly,
   currency = "₪",
@@ -78,6 +82,12 @@ export default function ItineraryList({
   onUpdateActivity: (activityId: string, patch: Partial<Activity>) => void;
   onAddActivity?: (activity: Activity) => void;
   onDeleteActivity?: (activityId: string) => void;
+  /** Omit to hide reordering (e.g. on days that aren't the open one). */
+  arrange?: {
+    dayNums: number[];
+    dayIndex: number;
+    onMove: (activityId: string, toDay: number, toIndex?: number) => void;
+  };
   onShowOnMap?: (activityId: string) => void;
   isLocalOnly?: boolean;
   currency?: string;
@@ -89,6 +99,7 @@ export default function ItineraryList({
   const { t } = useI18n();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Partial<Activity>>({});
+  const [arrangingId, setArrangingId] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   // Feedback for a pasted Google Maps link: whether the pin moved with it.
   const [mapUrlNotice, setMapUrlNotice] = useState<"updated" | "noCoords" | null>(null);
@@ -375,6 +386,18 @@ export default function ItineraryList({
                             <MapPin size={14} />
                           </button>
                         )}
+                        {arrange && (
+                          <button
+                            onClick={() =>
+                              setArrangingId((prev) => (prev === act.id ? null : act.id))
+                            }
+                            aria-label={t("itinerary.arrangeAria")}
+                            aria-expanded={arrangingId === act.id}
+                            className="text-ink-muted hover:text-primary p-2.5"
+                          >
+                            <ArrowUpDown size={14} />
+                          </button>
+                        )}
                         <button
                           onClick={() => startEdit(act)}
                           aria-label={t("itinerary.editAria")}
@@ -393,6 +416,46 @@ export default function ItineraryList({
                         )}
                       </div>
                     </div>
+                    {arrange && arrangingId === act.id && (
+                      <div className="no-print flex flex-wrap items-center gap-2 mt-3 p-2 rounded-lg bg-surface-container">
+                        <button
+                          onClick={() => arrange.onMove(act.id, arrange.dayIndex, idx - 1)}
+                          disabled={idx === 0}
+                          aria-label={t("itinerary.moveUpAria")}
+                          className="p-2.5 rounded-lg bg-white text-primary disabled:opacity-40"
+                        >
+                          <ArrowUp size={16} />
+                        </button>
+                        <button
+                          onClick={() => arrange.onMove(act.id, arrange.dayIndex, idx + 1)}
+                          disabled={idx === activities.length - 1}
+                          aria-label={t("itinerary.moveDownAria")}
+                          className="p-2.5 rounded-lg bg-white text-primary disabled:opacity-40"
+                        >
+                          <ArrowDown size={16} />
+                        </button>
+                        {arrange.dayNums.length > 1 && (
+                          <select
+                            value=""
+                            onChange={(e) => arrange.onMove(act.id, Number(e.target.value))}
+                            aria-label={t("itinerary.moveToDay")}
+                            className="flex-1 min-w-0 border border-outline/40 rounded-lg p-2 text-sm bg-white"
+                          >
+                            <option value="" disabled>
+                              {t("itinerary.moveToDay")}
+                            </option>
+                            {arrange.dayNums.map(
+                              (dayNum, dayIndex) =>
+                                dayIndex !== arrange.dayIndex && (
+                                  <option key={dayNum} value={dayIndex}>
+                                    {t("appFrame.day", { num: dayNum })}
+                                  </option>
+                                ),
+                            )}
+                          </select>
+                        )}
+                      </div>
+                    )}
                     <h4 className="font-bold text-ink mt-1">{act.title}</h4>
                     <p className="text-sm text-ink-muted mt-1">{act.desc}</p>
 

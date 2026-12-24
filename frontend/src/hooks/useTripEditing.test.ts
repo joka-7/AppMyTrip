@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { useTripEditing } from "./useTripEditing";
@@ -27,7 +27,7 @@ describe("useTripEditing", () => {
   it("updates, adds, and deletes activities through the shared setters", async () => {
     const { result } = renderHook(() => {
       const [trip, setTrip] = useState(baseTrip());
-      const editing = useTripEditing(setTrip, { prices: true });
+      const editing = useTripEditing(trip, setTrip, { prices: true });
       return { trip, ...editing };
     });
 
@@ -70,7 +70,7 @@ describe("useTripEditing", () => {
           { dayNum: 3, activities: [] },
         ],
       });
-      const editing = useTripEditing(setTrip, {});
+      const editing = useTripEditing(trip, setTrip, {});
       return { trip, ...editing };
     });
 
@@ -100,7 +100,7 @@ describe("useTripEditing", () => {
   it("ignores out-of-range handleMoveDay calls", () => {
     const { result } = renderHook(() => {
       const [trip, setTrip] = useState(baseTrip());
-      const editing = useTripEditing(setTrip, {});
+      const editing = useTripEditing(trip, setTrip, {});
       return { trip, ...editing };
     });
 
@@ -113,7 +113,7 @@ describe("useTripEditing", () => {
   it("refreshes startWeekday when dates change", () => {
     const { result } = renderHook(() => {
       const [trip, setTrip] = useState(baseTrip());
-      const editing = useTripEditing(setTrip, {});
+      const editing = useTripEditing(trip, setTrip, {});
       return { trip, ...editing };
     });
 
@@ -160,7 +160,7 @@ describe("useTripEditing", () => {
           },
         ],
       });
-      const editing = useTripEditing(setTrip, { prices: true });
+      const editing = useTripEditing(trip, setTrip, { prices: true });
       return { trip, ...editing };
     });
 
@@ -198,7 +198,7 @@ describe("useTripEditing checklists", () => {
           { dayNum: 2, activities: [] },
         ],
       });
-      const editing = useTripEditing(setTrip, {});
+      const editing = useTripEditing(trip, setTrip, {});
       return { trip, ...editing };
     });
   }
@@ -248,5 +248,99 @@ describe("useTripEditing checklists", () => {
 
     const [first, second] = result.current.trip.checklist!;
     expect(first.id).not.toBe(second.id);
+  });
+});
+
+describe("useTripEditing arranging and undo", () => {
+  const stop = (id: string, time = ""): Activity => ({
+    id,
+    time,
+    title: `Stop ${id}`,
+    desc: "",
+    type: "food",
+  });
+
+  function renderEditing() {
+    return renderHook(() => {
+      const [trip, setTrip] = useState<TripData>({
+        title: "T",
+        dates: "",
+        days: [
+          { dayNum: 1, activities: [stop("a", "09:00"), stop("b", "12:00"), stop("c", "18:00")] },
+          { dayNum: 2, activities: [stop("d", "10:00"), stop("e", "20:00")] },
+        ],
+        checklist: [
+          { id: "i1", text: "Passport" },
+          { id: "i2", text: "Charger" },
+        ],
+      });
+      return { trip, ...useTripEditing(trip, setTrip, {}) };
+    });
+  }
+  const order = (trip: TripData) =>
+    trip.days.map((d) => d.activities.map((a) => a.id).join("")).join("|");
+
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ["between timed stops", "15:30", "abnc|de"],
+    ["last when it has no time", "", "abcn|de"],
+    ["first when it is the earliest", "07:00", "nabc|de"],
+    ["after a stop at the same time", "12:00", "abnc|de"],
+  ])("adds a new activity %s", async (_name, time, expected) => {
+    const { result } = renderEditing();
+    await act(async () => result.current.handleAddActivity(0, stop("n", time)));
+    expect(order(result.current.trip)).toBe(expected);
+  });
+
+  it.each<[string, Parameters<ReturnType<typeof useTripEditing>["handleMoveActivity"]>, string]>([
+    ["down within the day", [0, "a", 0, 1], "bac|de"],
+    ["up within the day", [0, "c", 0, 1], "acb|de"],
+    ["to another day, by its time", [0, "b", 1], "ac|dbe"],
+    ["nowhere when the day doesn't exist", [0, "b", 7], "abc|de"],
+    ["nowhere when the activity is gone", [0, "zz", 1], "abc|de"],
+  ])("moves an activity %s", (_name, args, expected) => {
+    const { result } = renderEditing();
+    act(() => result.current.handleMoveActivity(...args));
+    expect(order(result.current.trip)).toBe(expected);
+  });
+
+  it.each<[string, (editing: ReturnType<typeof useTripEditing>) => void]>([
+    ["activityDeleted", (e) => e.handleDeleteActivity(0, "b")],
+    ["activityMoved", (e) => e.handleMoveActivity(0, "b", 1)],
+    ["dayDeleted", (e) => e.handleDeleteDay(0)],
+    ["checklistItemDeleted", (e) => e.handleDeleteChecklistItem(null, "i1")],
+  ])("undoes %s, restoring the original trip", (kind, edit) => {
+    const { result } = renderEditing();
+    const original = result.current.trip;
+
+    act(() => edit(result.current));
+    expect(result.current.trip).not.toEqual(original);
+    expect(result.current.undo?.kind).toBe(kind);
+    act(() => result.current.handleUndo());
+
+    expect(result.current.trip).toEqual(original);
+    expect(result.current.undo).toBeNull();
+  });
+
+  it("keeps edits made between the delete and the undo", () => {
+    const { result } = renderEditing();
+    act(() => result.current.handleDeleteActivity(0, "b"));
+    act(() => result.current.handleUpdateActivity(0, "a", { title: "Renamed" }));
+    act(() => result.current.handleUndo());
+    expect(order(result.current.trip)).toBe("abc|de");
+    expect(result.current.trip.days[0].activities[0].title).toBe("Renamed");
+  });
+
+  it("drops the undo once days are reordered or time runs out", () => {
+    vi.useFakeTimers();
+    const { result } = renderEditing();
+    act(() => result.current.handleDeleteActivity(0, "b"));
+    act(() => result.current.handleMoveDay(0, 1));
+    expect(result.current.undo).toBeNull();
+
+    act(() => result.current.handleDeleteActivity(0, "d"));
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(result.current.undo).toBeNull();
   });
 });
