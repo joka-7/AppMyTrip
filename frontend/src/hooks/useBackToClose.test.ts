@@ -32,6 +32,28 @@ describe("useBackToClose", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("stays open when an overlay above it closes, and closes on the next back press", async () => {
+    const closeLower = vi.fn();
+    const closeUpper = vi.fn();
+    renderHook(() => useBackToClose(true, closeLower));
+    const upper = renderHook(({ open }) => useBackToClose(open, closeUpper), {
+      initialProps: { open: true },
+    });
+
+    const landed = new Promise((resolve) =>
+      window.addEventListener("popstate", resolve, { once: true }),
+    );
+    upper.rerender({ open: false });
+    await act(async () => void (await landed));
+    expect(closeLower).not.toHaveBeenCalled();
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(closeLower).toHaveBeenCalledTimes(1);
+    expect(closeUpper).not.toHaveBeenCalled();
+  });
+
   it("does not react to popstate once closed again", () => {
     const onClose = vi.fn();
     const { rerender } = renderHook(({ open }) => useBackToClose(open, onClose), {
