@@ -85,17 +85,22 @@ const PENDING_ICON = L.divIcon({
 
 function FitBounds({ activities }: { activities: Activity[] }) {
   const map = useMap();
+  // Compared by value: the array is new on every render, and refitting each
+  // time would throw away the user's zoom while they name a new activity.
+  const coordsKey = JSON.stringify(
+    activities.flatMap((a) =>
+      a.map_coordinates ? [[a.map_coordinates.lat, a.map_coordinates.lng]] : [],
+    ),
+  );
   useEffect(() => {
-    const coords = activities
-      .filter((a) => a.map_coordinates)
-      .map((a) => [a.map_coordinates!.lat, a.map_coordinates!.lng] as [number, number]);
+    const coords = JSON.parse(coordsKey) as [number, number][];
     if (coords.length === 0) return;
     if (coords.length === 1) {
       map.setView(coords[0], 14);
     } else {
       map.fitBounds(coords, { padding: [32, 32] });
     }
-  }, [activities, map]);
+  }, [coordsKey, map]);
   return null;
 }
 

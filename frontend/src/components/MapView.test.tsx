@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import L from "leaflet";
 import MapView from "./MapView";
 import type { Activity } from "../api";
 
@@ -71,6 +72,19 @@ describe("MapView", () => {
     expect(newActivity.map_coordinates).toEqual(
       expect.objectContaining({ lat: expect.any(Number), lng: expect.any(Number) }),
     );
+  });
+
+  it("keeps the user's map view while a new activity is being named", () => {
+    const { container } = render(
+      <MapView activities={[activityWithCoords]} onAddActivity={vi.fn()} />,
+    );
+    const setView = vi.spyOn(L.Map.prototype, "setView");
+
+    fireEvent.click(container.querySelector(".leaflet-container")!);
+    fireEvent.change(screen.getByPlaceholderText("שם הפעילות"), { target: { value: "Cafe" } });
+
+    expect(setView).not.toHaveBeenCalled();
+    setView.mockRestore();
   });
 
   it("does not offer click-to-add while focused on a single activity", () => {
