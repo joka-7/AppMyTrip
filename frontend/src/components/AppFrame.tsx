@@ -36,6 +36,7 @@ import {
   themeClassForDesign,
 } from "../services/appDesign";
 import { hebrewWeekdayLetter, tripStartWeekdayIndex } from "../services/hebrewDate";
+import { currentTripDayNum } from "../services/icsExport";
 import { safeUrl } from "../services/safeUrl";
 import type { AgentMessage } from "./ChatPanel";
 import ChatPanel from "./ChatPanel";
@@ -73,9 +74,12 @@ function weekdayLabel(index: number, lang: Lang): string {
   return new Intl.DateTimeFormat(lang, { weekday: "short" }).format(date);
 }
 
-function startDayIndex(days: TripData["days"], startDay: number): number {
+/** While the trip is under way, today's day wins over the configured start day. */
+function startDayIndex(trip: TripData, startDay: number): number {
+  const days = trip.days ?? [];
   if (!days.length) return 0;
-  const idx = days.findIndex((d) => d.dayNum === startDay);
+  const openOn = currentTripDayNum(trip, new Date()) ?? startDay;
+  const idx = days.findIndex((d) => d.dayNum === openOn);
   return idx >= 0 ? idx : 0;
 }
 
@@ -147,10 +151,13 @@ export default function AppFrame({
   isSuggestingChecklist?: boolean;
   checklistSuggestError?: string | null;
 }) {
-  const { t, lang } = useI18n();
+  const { t, lang, dir } = useI18n();
+  const isRtl = dir === "rtl";
+  const PrevDaysIcon = isRtl ? ChevronRight : ChevronLeft;
+  const NextDaysIcon = isRtl ? ChevronLeft : ChevronRight;
   const days = tripData.days ?? [];
   const hasTrip = days.length > 0;
-  const [activeDay, setActiveDay] = useState(() => startDayIndex(days, appDesign.startDay));
+  const [activeDay, setActiveDay] = useState(() => startDayIndex(tripData, appDesign.startDay));
   const [activeTab, setActiveTab] = useState<AppTab>(() =>
     resolveDefaultTab(appDesign.defaultTab, appDesign.visibleTabs),
   );
@@ -192,9 +199,20 @@ export default function AppFrame({
   // every edit, which creates a new `days` array reference (e.g. deleting a
   // single activity) without changing which day the user is looking at.
   useEffect(() => {
-    setActiveDay(startDayIndex(days, appDesign.startDay));
+    setActiveDay(startDayIndex(tripData, appDesign.startDay));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appDesign.startDay, days.length]);
+
+  // Scrolls only the tab strip: scrollIntoView would also move the page when
+  // this frame is the desktop preview below the fold.
+  useEffect(() => {
+    const strip = tabsRef.current;
+    const tab = strip?.querySelector('[aria-selected="true"]');
+    if (!strip || !tab) return;
+    const stripRect = strip.getBoundingClientRect();
+    const tabRect = tab.getBoundingClientRect();
+    strip.scrollLeft += tabRect.left + tabRect.width / 2 - (stripRect.left + stripRect.width / 2);
+  }, [activeDay, days.length]);
 
   useEffect(() => {
     setActiveTab(resolveDefaultTab(appDesign.defaultTab, appDesign.visibleTabs));
@@ -239,7 +257,7 @@ export default function AppFrame({
   };
 
   const scrollTabs = (direction: 1 | -1) => {
-    tabsRef.current?.scrollBy({ left: -direction * 140, behavior: "smooth" });
+    tabsRef.current?.scrollBy({ left: (isRtl ? -direction : direction) * 140, behavior: "smooth" });
   };
 
   const handleUpdateActivity = (activityId: string, patch: Partial<Activity>) =>
@@ -386,7 +404,7 @@ export default function AppFrame({
               aria-label={t("appFrame.scrollPrevAria")}
               className="flex-shrink-0 p-1 text-ink-muted hover:text-primary"
             >
-              <ChevronRight size={18} />
+              <PrevDaysIcon size={18} />
             </button>
           )}
           <div ref={tabsRef} role="tablist" className="flex gap-2 overflow-x-auto hide-scrollbar">
@@ -423,7 +441,7 @@ export default function AppFrame({
               aria-label={t("appFrame.scrollNextAria")}
               className="flex-shrink-0 p-1 text-ink-muted hover:text-primary"
             >
-              <ChevronLeft size={18} />
+              <NextDaysIcon size={18} />
             </button>
           )}
           {(onAddDay || onDeleteDay || onMoveDay) && (

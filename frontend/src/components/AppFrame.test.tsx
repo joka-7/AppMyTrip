@@ -1,9 +1,10 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { createRef } from "react";
 import AppFrame from "./AppFrame";
 import type { TripData } from "../api";
 import { DEFAULT_APP_DESIGN } from "../services/appDesign";
+import { setLang } from "../i18n/store";
 
 vi.mock("./MapView", () => ({
   default: () => <div data-testid="map-view">Map</div>,
@@ -135,5 +136,72 @@ describe("AppFrame", () => {
       />,
     );
     expect(screen.getByText(/הזינו את תיאור הטיול/)).toBeInTheDocument();
+  });
+
+  describe("day tabs", () => {
+    const longTrip: TripData = {
+      title: "Long Trip",
+      dates: "20/12/2026 - 25/12/2026",
+      days: [1, 2, 3, 4, 5, 6].map((dayNum) => ({ dayNum, activities: [] })),
+    };
+    const renderLongTrip = () =>
+      render(
+        <AppFrame
+          tripData={longTrip}
+          appDesign={DEFAULT_APP_DESIGN}
+          agentMessages={[]}
+          chatInput=""
+          onChangeChatInput={vi.fn()}
+          onSendMessage={vi.fn()}
+          chatEndRef={createRef()}
+          onUpdateActivity={vi.fn()}
+          onUpdateTrip={vi.fn()}
+        />,
+      );
+
+    afterEach(() => {
+      vi.useRealTimers();
+      act(() => setLang("he"));
+    });
+
+    it.each([
+      ["during the trip", new Date(2026, 11, 24, 8), "יום 5"],
+      ["before the trip", new Date(2026, 11, 1, 8), "יום 1"],
+      ["after the trip", new Date(2027, 0, 5, 8), "יום 1"],
+    ])("opens on the right day %s", (_when, now, expectedDay) => {
+      vi.useFakeTimers({ now });
+      renderLongTrip();
+      expect(screen.getByRole("tab", { selected: true })).toHaveAccessibleName(expectedDay);
+    });
+
+    it("brings the open day's tab into view", () => {
+      vi.useFakeTimers({ now: new Date(2026, 11, 24, 8) });
+      const rects = vi
+        .spyOn(Element.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: Element) {
+          return this.getAttribute("role") === "tab"
+            ? new DOMRect(500, 0, 80, 30)
+            : new DOMRect(0, 0, 300, 30);
+        });
+
+      renderLongTrip();
+      rects.mockRestore();
+
+      expect(screen.getByRole("tablist").scrollLeft).toBe(390);
+    });
+
+    it.each([
+      ["he", "גלילה לימים קודמים", 140],
+      ["en", "Scroll to earlier days", -140],
+    ] as const)("scrolls towards earlier days in %s", (lang, label, left) => {
+      act(() => setLang(lang));
+      renderLongTrip();
+      const scrollBy = vi.fn();
+      screen.getByRole("tablist").scrollBy = scrollBy;
+
+      fireEvent.click(screen.getByRole("button", { name: label }));
+
+      expect(scrollBy).toHaveBeenCalledWith({ left, behavior: "smooth" });
+    });
   });
 });
