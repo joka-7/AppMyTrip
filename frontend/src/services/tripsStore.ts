@@ -68,6 +68,10 @@ interface ShareSecrets {
   pendingTokens: string[];
   /** Token of the share's edit link, or null when it has none. Lives only here and in edit links. */
   editToken: string | null;
+  /** Hash of the content the owner last published; null for shares made before it was kept. */
+  contentHash: string | null;
+  /** `iv` of that publish. Another one on the live share means an edit-link holder saved since. */
+  publishedIv: string | null;
 }
 
 interface StoredTrip {
@@ -90,7 +94,7 @@ const isSecret = (value: unknown): value is string =>
 
 function parseShare(value: unknown): ShareSecrets | null {
   if (!isObject(value)) return null;
-  const { id, key, ownerToken, pendingTokens, editToken } = value;
+  const { id, key, ownerToken, pendingTokens, editToken, contentHash, publishedIv } = value;
   if (
     typeof id !== "string" ||
     !SHARE_ID_PATTERN.test(id) ||
@@ -105,6 +109,8 @@ function parseShare(value: unknown): ShareSecrets | null {
     ownerToken,
     pendingTokens: Array.isArray(pendingTokens) ? pendingTokens.filter(isSecret) : [],
     editToken: isSecret(editToken) ? editToken : null,
+    contentHash: typeof contentHash === "string" ? contentHash : null,
+    publishedIv: typeof publishedIv === "string" ? publishedIv : null,
   };
 }
 
@@ -155,10 +161,24 @@ export class SharedTripUnavailableError extends Error {
   }
 }
 
+/** Someone changed the shared trip through its edit link; publishing would undo that. */
+export class SharedTripEditedError extends Error {
+  constructor(readonly link: string) {
+    super("The shared trip was changed through its edit link.");
+    this.name = "SharedTripEditedError";
+  }
+}
+
 /** The payload a share link decrypts to. */
 interface SharedPayload {
   trip: TripData;
   appDesign: AppDesign;
+}
+
+/** Normalized first, so a trip hashes the same before and after a trip through Drive. */
+function hashContent(stored: StoredTrip): Promise<string> {
+  const trip = withoutMoney(normalizeTripForLoad(stored.trip));
+  return sha256Hex(JSON.stringify([trip, normalizeAppDesign(stored.appDesign)]));
 }
 
 function browserStorage(): Storage | null {
@@ -188,6 +208,22 @@ export function createTripsStore({
   /** The `updatedAt` of each trip as this tab last loaded or saved it. */
   const knownVersions = new Map<string, string>();
 
+  /** Trips whose share link shows an older version than the one saved. */
+  const outdatedShares = new Set<string>();
+  const shareListeners = new Set<() => void>();
+
+  function setShareOutdated(tripId: string, isOutdated: boolean): void {
+    if (outdatedShares.has(tripId) === isOutdated) return;
+    if (isOutdated) outdatedShares.add(tripId);
+    else outdatedShares.delete(tripId);
+    shareListeners.forEach((listener) => listener());
+  }
+
+  async function compareWithShare(stored: StoredTrip): Promise<void> {
+    const published = stored.share?.contentHash ?? null;
+    setShareOutdated(stored.id, published !== null && published !== (await hashContent(stored)));
+  }
+
   // Every write reads the trip's record and writes it back whole. Run side by
   // side, an autosave could write back a record without the share secrets that
   // a publish had just added, leaving a live link nobody can turn off.
@@ -212,12 +248,12 @@ export function createTripsStore({
     return found;
   }
 
-  async function publish(stored: StoredTrip, expiresInDays?: number): Promise<ShareSecrets> {
+  async function publish(stored: StoredTrip, expiresAt: Date | null): Promise<ShareSecrets> {
     const existing = stored.share;
     const key = existing?.key ?? generateShareKey();
     const payload: SharedPayload = { trip: withoutMoney(stored.trip), appDesign: stored.appDesign };
     const encrypted = await encryptJson(payload, key);
-    const expiresAt = expiresInDays ? new Date(now().getTime() + expiresInDays * 86_400_000) : null;
+    const published = { contentHash: await hashContent(stored), publishedIv: encrypted.iv };
     if (!existing) {
       const share: ShareSecrets = {
         id: toBase64Url(crypto.getRandomValues(new Uint8Array(SHARE_ID_BYTES))),
@@ -225,6 +261,7 @@ export function createTripsStore({
         ownerToken: generateOwnerToken(),
         pendingTokens: [],
         editToken: null,
+        ...published,
       };
       // Secrets reach Drive before the share exists, so a published link is never orphaned.
       await drive.upsert(TRIPS, toRecord({ ...stored, share }));
@@ -235,13 +272,17 @@ export function createTripsStore({
         expiresAt,
         revoked: false,
       });
+      setShareOutdated(stored.id, false);
       return share;
     }
-    return ownerUpdate(stored, existing, {
-      ...encrypted,
-      expiresAt,
-      editToken: existing.editToken,
-    });
+    const share = await ownerUpdate(
+      stored,
+      existing,
+      { ...encrypted, expiresAt, editToken: existing.editToken },
+      published,
+    );
+    setShareOutdated(stored.id, false);
+    return share;
   }
 
   /**
@@ -255,6 +296,8 @@ export function createTripsStore({
     stored: StoredTrip,
     share: ShareSecrets,
     data: { ciphertext: string; iv: string; expiresAt: Date | null; editToken: string | null },
+    /** Set when the owner's own content is what goes live. */
+    published?: Pick<ShareSecrets, "contentHash" | "publishedIv">,
   ): Promise<ShareSecrets> {
     const next = generateOwnerToken();
     const pendingTokens = [...share.pendingTokens, next].slice(-MAX_PENDING_TOKENS);
@@ -269,6 +312,7 @@ export function createTripsStore({
     });
     const updated: ShareSecrets = {
       ...share,
+      ...published,
       ownerToken: next,
       pendingTokens: [],
       editToken: data.editToken,
@@ -413,19 +457,18 @@ export function createTripsStore({
           throw new TripConflictError("changed");
         }
         const updatedAt = now().toISOString();
-        await drive.upsert(
-          TRIPS,
-          toRecord({
-            id,
-            title: tripToSave.title,
-            stage: options?.stage ?? existing?.stage ?? null,
-            updatedAt,
-            trip: tripToSave,
-            appDesign,
-            share: existing?.share ?? null,
-          }),
-        );
+        const saved: StoredTrip = {
+          id,
+          title: tripToSave.title,
+          stage: options?.stage ?? existing?.stage ?? null,
+          updatedAt,
+          trip: tripToSave,
+          appDesign,
+          share: existing?.share ?? null,
+        };
+        await drive.upsert(TRIPS, toRecord(saved));
         knownVersions.set(id, updatedAt);
+        await compareWithShare(saved);
         return id;
       });
     },
@@ -433,6 +476,7 @@ export function createTripsStore({
     async loadTrip(tripId: string): Promise<{ trip: TripData; appDesign: AppDesign }> {
       const stored = await loadStoredTrip(tripId);
       knownVersions.set(tripId, stored.updatedAt);
+      await compareWithShare(stored);
       return { trip: stored.trip, appDesign: stored.appDesign };
     },
 
@@ -451,6 +495,7 @@ export function createTripsStore({
         if (stored) await unpublish(stored);
         await drive.remove(TRIPS, tripId);
         knownVersions.delete(tripId);
+        setShareOutdated(tripId, false);
       }),
 
     /**
@@ -472,10 +517,42 @@ export function createTripsStore({
           trip: ensureStartWeekday(trip),
           appDesign: appDesign ?? stored.appDesign,
         };
-        const share = await publish(current, expiresInDays);
+        const expiresAt = expiresInDays
+          ? new Date(now().getTime() + expiresInDays * 86_400_000)
+          : null;
+        const share = await publish(current, expiresAt);
         return buildShareUrl(share.id, share.key);
       });
     },
+
+    /** True when the trip saved or loaded here has moved on from what its share link shows. */
+    isShareOutdated: (tripId: string): boolean => outdatedShares.has(tripId),
+
+    subscribeToShares(listener: () => void): () => void {
+      shareListeners.add(listener);
+      return () => shareListeners.delete(listener);
+    },
+
+    /**
+     * Publishes the saved trip to its existing link, keeping the link's expiry.
+     *
+     * Throws:
+     *   SharedTripEditedError: an edit-link holder changed the shared trip since,
+     *     and `replaceEdits` is not set.
+     *   SharedTripUnavailableError: the link expired or was removed.
+     */
+    updateShare: (tripId: string, options?: { replaceEdits: boolean }): Promise<void> =>
+      oneAtATime(async () => {
+        const stored = await loadStoredTrip(tripId);
+        const live = stored.share && (await shares.get(stored.share.id));
+        if (!stored.share || !live) {
+          throw new SharedTripUnavailableError("This shared trip link has expired or was removed.");
+        }
+        if (live.iv !== stored.share.publishedIv && !options?.replaceEdits) {
+          throw new SharedTripEditedError(buildShareUrl(stored.share.id, stored.share.key));
+        }
+        await publish(stored, live.expiresAt);
+      }),
 
     /** The trip's current share link, or null if it was never published. */
     async shareLinkFor(tripId: string): Promise<string | null> {
@@ -533,6 +610,7 @@ export function createTripsStore({
         const stored = await loadStoredTrip(tripId);
         await unpublish(stored);
         await drive.upsert(TRIPS, toRecord({ ...stored, share: null }));
+        setShareOutdated(tripId, false);
       }),
 
     /** Unpublishes every share, then deletes all Drive data and revokes access. */
@@ -585,6 +663,9 @@ export const {
   resumeFromVersion,
   deleteTrip,
   shareTrip,
+  isShareOutdated,
+  subscribeToShares,
+  updateShare,
   shareLinkFor,
   editLinkFor,
   createEditLink,

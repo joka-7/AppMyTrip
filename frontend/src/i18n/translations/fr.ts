@@ -249,6 +249,15 @@ export const fr: Record<TranslationKey, string> = {
   "checklist.suggesting": "Préparation des suggestions…",
   "checklist.suggestFailed": "Impossible d'obtenir des suggestions. Réessayez.",
   "checklist.packed": "{done} sur {total} préparés",
+  "shareUpdate.outdated": "Le lien partagé montre une ancienne version.",
+  "shareUpdate.update": "Mettre à jour le lien",
+  "shareUpdate.updating": "Mise à jour…",
+  "shareUpdate.failed": "Le lien n'a pas été mis à jour. Réessayez.",
+  "shareUpdate.editedTitle": "Quelqu'un a modifié le voyage partagé",
+  "shareUpdate.editedMessage":
+    "Une personne ayant le lien de modification y a enregistré des changements. La mise à jour les remplacera par votre version.",
+  "shareUpdate.openShared": "Voir la version partagée",
+  "shareUpdate.replace": "Remplacer par la mienne",
 
   // Travel modes
   "travelMode.driving": "En voiture",

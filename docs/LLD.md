@@ -266,6 +266,7 @@ flowchart TB
 | `BuilderStep1` | Paste text + preferences (free text, e.g. dietary/accessibility); submit → parse | "continue without reprocessing" when a trip already exists. `ManualTripForm` builds an empty trip (name, start date, day count) with no AI and goes to Step 3, opening the app full-screen on phones |
 | `BuilderStep2` | Opt-in enhancement checkboxes → `EnhanceOptions` | Skip/back; select-all; loading state during enhance |
 | `BuilderStep3` | Chat step + edit trip dates | Continue → Step 4; shows language |
+| `ShareUpdateNotice` | "The link shows an older version" and a button that republishes | Asks first when someone changed the shared trip through its edit link. See 5.4 |
 | `SaveStatusBadge`, `ChoiceDialog` | Where the trip is saved (step row and full-screen app); modal question with focus trap | See 5.4 |
 | `BuilderStep4` | Theme + share lifetime + deploy/save/share | Calls `getCurrentSession()`/`signInWithGoogle`, `onSave`, `shareTrip`; "update existing" vs "save as new copy"; copyable share link |
 | `CloudMenu` | Navbar cloud icon: sign in, save, list/load/delete/share trips | Uses `tripsStore`; keeps `tripId` in sync with `TripBuilder` |
@@ -305,7 +306,7 @@ flowchart TB
 | `driveSync.ts` | `createDriveSync` → `signIn`, `signOut`, `onAuthChange`, `loadAll`, `upsert`, `remove`, `deleteAllSyncedData` | Google Drive appDataFolder sync, ported from KanDOne: per-device files, tombstones, `nextStamp`, Web Locks, retries, native-auth hook |
 | `shareCrypto.ts` | `encryptJson`, `decryptJson`, `generateShareKey`, `generateOwnerToken`, `sha256Hex` | AES-256-GCM via WebCrypto; base64url keys; hex SHA-256 matching the rules' `toHexString().lower()` |
 | `sharedTripsFirestore.ts` | `firestoreSharedTrips` (`create`, `update`, `get`) | Ciphertext-only `sharedTrips` docs; `get` returns null for missing/revoked/expired |
-| `tripsStore.ts` | `createTripsStore` + bound `onAuthChange`, `getCurrentSession`, `signInWithGoogle`, `signOutOfGoogle`, `listTrips`, `saveTrip`, `loadTrip`, `knownVersion`, `resumeFromVersion`, `deleteTrip`, `shareTrip`, `shareLinkFor`, `unpublishTrip`, `deleteAllMyData`, `loadSharedTrip` | Trips in Drive (collection `trips`); a trip's share secrets `{id, key, ownerToken, nextOwnerToken}` live in its Drive record; `deleteTrip` unpublishes first; sign-out clears the device draft. `saveTrip` throws `TripConflictError` (`changed`/`deleted`) when the saved trip is not the version this tab last loaded or saved; writes run one at a time so a save and a publish cannot drop each other's changes |
+| `tripsStore.ts` | `createTripsStore` + bound `onAuthChange`, `getCurrentSession`, `signInWithGoogle`, `signOutOfGoogle`, `listTrips`, `saveTrip`, `loadTrip`, `knownVersion`, `resumeFromVersion`, `deleteTrip`, `shareTrip`, `updateShare`, `isShareOutdated`, `subscribeToShares`, `shareLinkFor`, `unpublishTrip`, `deleteAllMyData`, `loadSharedTrip` | Trips in Drive (collection `trips`); a trip's share secrets `{id, key, ownerToken, nextOwnerToken}` live in its Drive record; `deleteTrip` unpublishes first; sign-out clears the device draft. `saveTrip` throws `TripConflictError` (`changed`/`deleted`) when the saved trip is not the version this tab last loaded or saved; writes run one at a time so a save and a publish cannot drop each other's changes |
 | `hebrewDate.ts` | `parseTripStartDate`, `hebrewWeekdayLetter` | Parses a start date from the freeform `dates` string (ISO or D/M/Y); returns `null` when none found (weekday omitted rather than guessed); derives per-day Hebrew weekday letters for day tabs |
 | `normalizeTrip.ts` | `normalizeTripForLoad`, `repairTrip`, `ensureActivityIds`, `ensureStartWeekday` | Every trip entering the app (Drive, share link, file, draft, AI) passes through it. `repairTrip` replaces wrongly typed fields and drops non-object days/activities without truncating anything valid, since the result is saved back; `normalizeAppDesign` does the same for the design |
 | `language.ts` | `languageLabel(code)` | ISO 639-1 → Hebrew language name |
@@ -399,6 +400,14 @@ upserts the trip into Drive (new record if `tripId` null / "save as copy") →
    promote the token in Drive. A failure at any point leaves the owner holding a
    token that matches the stored hash.
 4. Return `?shared=<id>#k=<key>`.
+
+The share record also keeps `contentHash`, a hash of what the owner last published, and
+`publishedIv`. Saving or loading a trip compares its hash with `contentHash`; when they
+differ, `isShareOutdated` turns true and `ShareUpdateNotice` offers `updateShare`, which
+publishes the saved trip and keeps the link's expiry. If the live share's `iv` is not
+`publishedIv`, someone saved through the edit link since, and `updateShare` throws
+`SharedTripEditedError` unless told to replace those changes. Shares made before
+`contentHash` was kept show no notice until they are shared again.
 
 Opening that URL routes `App` into `SharedTripViewer` with the id from the query
 and the key from the fragment → `loadSharedTrip(id, key)` decrypts it.

@@ -243,6 +243,15 @@ export const he = {
   "checklist.suggesting": "מכינים הצעות...",
   "checklist.suggestFailed": "לא הצלחנו להביא הצעות. נסו שוב.",
   "checklist.packed": "{done} מתוך {total} נארזו",
+  "shareUpdate.outdated": "הקישור ששיתפתם מציג גרסה ישנה.",
+  "shareUpdate.update": "עדכון הקישור",
+  "shareUpdate.updating": "מעדכנים…",
+  "shareUpdate.failed": "הקישור לא עודכן. נסו שוב.",
+  "shareUpdate.editedTitle": "מישהו שינה את הטיול המשותף",
+  "shareUpdate.editedMessage":
+    "מי שקיבל קישור עריכה שמר בו שינויים. עדכון הקישור יחליף אותם בגרסה שלכם.",
+  "shareUpdate.openShared": "צפייה בגרסה המשותפת",
+  "shareUpdate.replace": "החלפה בגרסה שלי",
 
   // Travel modes
   "travelMode.driving": "נסיעה ברכב",

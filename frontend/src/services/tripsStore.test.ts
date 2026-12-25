@@ -6,6 +6,7 @@ import { sha256Hex } from "./shareCrypto";
 import type { SharedTripDoc, SharedTripWrite, SharedTripsBackend } from "./sharedTripsFirestore";
 import { EMPTY_MONEY } from "./tripMoney";
 import {
+  SharedTripEditedError,
   SharedTripUnavailableError,
   TripConflictError,
   TripNotFoundError,
@@ -369,6 +370,74 @@ describe("tripsStore", () => {
       await expect(store.shareTrip("missing", trip("Rome"))).rejects.toBeInstanceOf(
         TripNotFoundError,
       );
+    });
+  });
+
+  describe("updateShare", () => {
+    async function shared() {
+      const built = build();
+      const id = await built.store.saveTrip(trip("Rome"));
+      const view = linkParts(await built.store.shareTrip(id, trip("Rome"), undefined, 7));
+      const shownTitle = async () =>
+        (await built.store.loadSharedTrip(view.id, view.key)).trip.title;
+      return { ...built, id, view, shownTitle };
+    }
+
+    it("notices a link left behind by a save, and brings it up to date with its expiry", async () => {
+      const { store, id, view, shownTitle } = await shared();
+      const listener = vi.fn();
+      store.subscribeToShares(listener);
+      expect(store.isShareOutdated(id)).toBe(false);
+
+      await store.saveTrip(trip("Rome 2"), { tripId: id });
+      expect(store.isShareOutdated(id)).toBe(true);
+      expect(await shownTitle()).toBe("Rome");
+
+      await store.updateShare(id);
+      expect(store.isShareOutdated(id)).toBe(false);
+      expect(await shownTitle()).toBe("Rome 2");
+      expect((await store.loadSharedTrip(view.id, view.key)).meta.expiresAt).not.toBeNull();
+      expect(listener).toHaveBeenCalledTimes(2);
+    });
+
+    it("ignores changes the link never shows, and knows an outdated link after a reload", async () => {
+      const { store, drive, shares, id } = await shared();
+      const spent = { ...trip("Rome"), money: { ...EMPTY_MONEY, budget: 5 } };
+      await store.saveTrip(spent, { tripId: id });
+      expect(store.isShareOutdated(id)).toBe(false);
+
+      await store.saveTrip(trip("Rome 2"), { tripId: id });
+      const reopened = createTripsStore({
+        drive: drive as unknown as DriveSync,
+        shares,
+        storage: memoryStorage(),
+      });
+      await reopened.loadTrip(id);
+      expect(reopened.isShareOutdated(id)).toBe(true);
+    });
+
+    it("does not undo changes made through the edit link unless told to", async () => {
+      const { store, id, shownTitle } = await shared();
+      const edit = linkParts(await store.createEditLink(id));
+      await store.saveTrip(trip("Mine"), { tripId: id });
+      await store.saveSharedEdit(
+        edit.id,
+        edit.key,
+        edit.editToken,
+        trip("Theirs"),
+        DEFAULT_APP_DESIGN,
+      );
+
+      await expect(store.updateShare(id)).rejects.toBeInstanceOf(SharedTripEditedError);
+      expect(await shownTitle()).toBe("Theirs");
+      await store.updateShare(id, { replaceEdits: true });
+      expect(await shownTitle()).toBe("Mine");
+    });
+
+    it("refuses once the link was turned off", async () => {
+      const { store, id } = await shared();
+      await store.unpublishTrip(id);
+      await expect(store.updateShare(id)).rejects.toBeInstanceOf(SharedTripUnavailableError);
     });
   });
 

@@ -19,6 +19,7 @@ import InstallAppButton from "./components/InstallAppButton";
 import MyTripsButton from "./components/MyTripsButton";
 import ProgressBar from "./components/ProgressBar";
 import SaveStatusBadge from "./components/SaveStatusBadge";
+import ShareUpdateNotice from "./components/ShareUpdateNotice";
 import SettingsMenu from "./components/SettingsMenu";
 import { isOverlayEntry, useBackToClose } from "./hooks/useBackToClose";
 import { useCancellableCalls } from "./hooks/useCancellableCalls";
@@ -693,11 +694,14 @@ function TripBuilder() {
   const moneyActions = { onUpdate: handleUpdateMoney, onDeleteExpense: handleDeleteExpense };
 
   const saveStatusBadge = (
-    <SaveStatusBadge
-      status={saveStatus}
-      onRetry={() => void save().catch((err: unknown) => console.error(err))}
-      onResolveConflict={() => setIsConflictPostponed(false)}
-    />
+    <div className="flex flex-wrap items-center justify-end gap-x-3">
+      {tripId && saveStatus === "saved" && <ShareUpdateNotice tripId={tripId} />}
+      <SaveStatusBadge
+        status={saveStatus}
+        onRetry={() => void save().catch((err: unknown) => console.error(err))}
+        onResolveConflict={() => setIsConflictPostponed(false)}
+      />
+    </div>
   );
 
   return (
