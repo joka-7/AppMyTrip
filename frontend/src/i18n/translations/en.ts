@@ -315,6 +315,19 @@ export const en: Record<TranslationKey, string> = {
   "navigation.fromPrevious": "{mode} from the previous stop",
   "map.routeNote":
     "The dashed line only shows the order of the stops. For the actual route, tap a stop and then “Navigate”.",
+  "map.noTripCoords": "No places to show on the trip map yet.",
+  "map.scopeDay": "This day",
+  "map.scopeTrip": "Whole trip",
+  "map.openDayAria": "Open the map of day {num}",
+  "map.overviewNote": "The number and colour show each stop's day. Zoom in to see more names.",
+  "map.whereAmI": "Where am I?",
+  "map.locating": "Locating…",
+  "map.stopLocation": "Stop showing my location",
+  "map.nearby": "Closest to me, in a straight line",
+  "map.locationDenied":
+    "Location access is off. You can allow it in your browser or phone settings.",
+  "map.locationUnavailable":
+    "We couldn't find your location. Check that location is on and try again.",
   "locate.pending": "{count} locations on this day are estimates and may be off.",
   "locate.start": "Find exact locations",
   "locate.searching": "Looking up location {done} of {total}…",

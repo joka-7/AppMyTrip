@@ -365,6 +365,14 @@ Step 2. The two whole-trip options (`packing`, `travel_mode`) are excluded from
 that per-activity top-up: `packing` writes day- and trip-level lists that the
 per-activity merge would discard, and `travel_mode` is inferred locally for free.
 
+### Map tab
+
+Shows one day or the whole trip, with every stop numbered and coloured by its day.
+"Where am I?" asks for the device's location only when pressed, marks it on the map and
+lists the closest stops with a navigation link for each. The location is used on the
+device and never saved. Lines between stops are straight; street directions open in
+Google Maps or Waze.
+
 ### Navigation links (Google Maps + Waze)
 
 A day is not one mode of travel. A realistic day drives to a trailhead, hikes,

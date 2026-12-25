@@ -81,7 +81,7 @@ flowchart TB
         STV["SharedTripViewer\n(read-only-by-link, local edits)"]
         Steps["BuilderStep1..4\n(text, enhance, chat, design)"]
         Frame["AppFrame\n(the generated app UI)"]
-        subViews["ItineraryList / MapView\nChatPanel / PriceSummary"]
+        subViews["ItineraryList / MapTab\nChatPanel / PriceSummary"]
         ApiClient["api.ts\n(AI step entry points + shared types)"]
         TripAi["services/tripAi.ts\nprompts, intent routing,\nsanitising, enhance merge"]
         Stores["services/\napiKey, tripsStore, driveSync,\nshareCrypto, sharedTripsFirestore"]

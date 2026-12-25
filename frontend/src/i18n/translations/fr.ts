@@ -322,6 +322,20 @@ export const fr: Record<TranslationKey, string> = {
   "navigation.fromPrevious": "{mode} depuis l'étape précédente",
   "map.routeNote":
     "La ligne pointillée montre seulement l'ordre des étapes. Pour l'itinéraire réel, touchez une étape puis « Y aller ».",
+  "map.noTripCoords": "Aucun lieu à afficher sur la carte du voyage.",
+  "map.scopeDay": "Ce jour",
+  "map.scopeTrip": "Tout le voyage",
+  "map.openDayAria": "Ouvrir la carte du jour {num}",
+  "map.overviewNote":
+    "Le numéro et la couleur indiquent le jour de chaque étape. Zoomez pour voir plus de noms.",
+  "map.whereAmI": "Où suis-je ?",
+  "map.locating": "Localisation…",
+  "map.stopLocation": "Ne plus afficher ma position",
+  "map.nearby": "Au plus près de moi, à vol d'oiseau",
+  "map.locationDenied":
+    "L'accès à la position est désactivé. Vous pouvez l'autoriser dans les réglages du navigateur ou du téléphone.",
+  "map.locationUnavailable":
+    "Position introuvable. Vérifiez que la localisation est activée et réessayez.",
   "locate.pending": "{count} lieux de cette journée sont des estimations et peuvent être inexacts.",
   "locate.start": "Trouver les lieux exacts",
   "locate.searching": "Recherche du lieu {done} sur {total}…",

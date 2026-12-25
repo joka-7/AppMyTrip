@@ -235,7 +235,9 @@ flowchart TB
     SharedAppPage --> AppFrame
     S3 --> ChatPanel
     AppFrame --> ItineraryList
-    AppFrame --> MapView
+    AppFrame --> MapTab
+    MapTab --> MapView
+    MapTab --> TripOverviewMap
     AppFrame --> PriceSummary
     AppFrame --> ChatPanel
     AppFrame --> PodcastPlayer
@@ -254,6 +256,8 @@ flowchart TB
 | `SharedAppPage` | Full-screen `AppFrame` for `?shared` links + import | Adds local-only notice, import via `tripFile`, `LanguageSwitcher` in the toolbar so a visitor can pick their own UI language independent of the trip's |
 | `ItineraryList` | Renders/edits a day's activities. Props: `activities`, `onUpdateActivity`, `onAddActivity?`, `onShowOnMap?`, `playingPodcast`, `onPlayPodcast` | Inline edit/add drafts (time/title/desc/type/price/url/lat/lng); new pin defaults near an existing one; `newActivityId()` uses `crypto.randomUUID`; podcast play button when `hasPodcast` |
 | `LocationPicker` + `PlaceSearch` | Sets an activity's location by searching a place name, or by clicking/dragging on a small map | Searches only on submit, through `services/placeSearch.ts` (OpenStreetMap's Nominatim: at most one request a second, results cached in memory, failures shown inline as `PlaceSearchError`) |
+| `MapTab` | The map tab: one day (`MapView`) or the whole trip (`TripOverviewMap`), "Where am I?", and links to the closest stops | Location comes from `useMyLocation` only after a press, stays in memory, and stops when the tab is left. Distances are straight lines |
+| `TripOverviewMap` | All stops, numbered and coloured by day (`dayColors`) | Read-only. Names show wherever they fit at the current zoom (`mapLabels.labelsThatFit`); the rest show in the popup |
 | `MapView` | Leaflet/OpenStreetMap map of a day's activities (react-leaflet). Props: `activities`, `focusActivityId`, `onUpdateActivity`, `onClearFocus` | `FitBounds` child auto-fits/zooms; per-type `divIcon` markers, draggable when `onUpdateActivity` set (persist coords on `dragend`); each stop's title is a permanent label under its pin; dashed `Polyline` shows stop order (not a real route, and a note under the map says so); focus mode shows one pin; `NavigationLinks` in each popup |
 | `NavigationLinks` | Google Maps and Waze links for one stop; shared by the itinerary cards and the map | "Navigate" starts from the device's location; a second link starts from the previous stop. Waze is hidden when the leg is known not to be driven. Directions are hidden for a pin reported wrong (`hasUnverifiedPin`) |
 | `LocatePins` | Above the day's map while some pins are unconfirmed: looks up their exact locations | Runs only when pressed, one place at a time. Asks the AI for missing place names first if a key is saved; lists what it didn't find; can be undone |
@@ -294,6 +298,7 @@ flowchart TB
 | `apiKey.ts` | `LLMProvider`, `PROVIDERS`, `getApiProvider`, `setApiProvider`, `getApiKeysForProvider`, `getAllCredentials`, `addApiKey`, `removeApiKey`, `getRetiredProviderNames`, `forgetRetiredProviderKeys` | Several keys per provider (`gemini`/`groq`/`openai`/`anthropic`) in `localStorage`; `getAllCredentials` lists the active provider first and omits providers with no key. Keys saved for the dropped OpenRouter/Cerebras/Mistral stay stored, unused, until `forgetRetiredProviderKeys` or the next `addApiKey`/`removeApiKey` (both rewrite storage without them); `AiSettingsPanel` names them in a notice with a button that calls it |
 | `tripAi.ts` | see section 2 | The AI steps, run in the browser |
 | `tripMoney.ts` | `spendingTotals`, `amountInTripCurrency`, `currenciesWithoutRate`, `settleUp`, `isTravelerInUse`, `withoutMoney`, `keepMoney`, `formatMoney` | Pure. `settleUp` works in cents, so shares always add up to the expense, and pays the biggest debts first |
+| `nearby.ts` | `distanceMeters`, `nearestStops` | Straight-line distance to the stops map apps can navigate to |
 | `placePins.ts` | `Pin`, `pointPin`, `placePin`, `NO_PIN`, `pinOf`, `needsLocating`, `findPin`, `keepPins` | A pin is `map_coordinates` + `place_name` + `pin_confirmed`, always changed together. `findPin` searches near the current pin, and accepts a bare title only if the result's name matches it. `keepPins` restores pins after an AI edit |
 | `tripEnhance.ts` | `ALL_ENHANCE_OPTIONS`, `effectiveEnhanceOptions`, `findNewActivities`, `enhanceActivities` | Per-activity top-up of Step 2 extras for newly added activities |
 | `firebase.ts` | `getFirebaseApp`, `isFirebaseConfigured` | Initializes only when `VITE_FIREBASE_*` are set; else `null` (app still runs, sharing off). Used only for Firestore |

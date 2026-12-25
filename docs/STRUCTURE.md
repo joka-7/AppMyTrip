@@ -129,6 +129,7 @@ AppMyTrip/
 │   │   ├── place-names.spec.ts
 │   │   ├── privacy.spec.ts
 │   │   ├── screenshots.spec.ts
+│   │   ├── trip-map.spec.ts
 │   │   └── trip-sync.spec.ts
 │   ├── firestore-tests/                          # Firestore.rules tests against the Firestore emulator (own package; CI job…
 │   │   ├── firebase.json
@@ -175,6 +176,7 @@ AppMyTrip/
 │   │   │   ├── ExternalChatLinks.tsx
 │   │   │   ├── FileActions.test.tsx
 │   │   │   ├── FileActions.tsx
+│   │   │   ├── FitBounds.tsx
 │   │   │   ├── GithubIcon.tsx
 │   │   │   ├── InstallAppButton.tsx
 │   │   │   ├── ItineraryList.test.tsx
@@ -188,11 +190,14 @@ AppMyTrip/
 │   │   │   ├── LocatePins.tsx
 │   │   │   ├── LocationPicker.tsx
 │   │   │   ├── ManualTripForm.tsx
+│   │   │   ├── MapTab.test.tsx
+│   │   │   ├── MapTab.tsx
 │   │   │   ├── MapView.test.tsx
 │   │   │   ├── MapView.tsx
 │   │   │   ├── MoneyPanel.test.tsx
 │   │   │   ├── MoneyPanel.tsx
 │   │   │   ├── MoneySettings.tsx
+│   │   │   ├── MyLocationLayer.tsx
 │   │   │   ├── MyTripsButton.test.tsx
 │   │   │   ├── MyTripsButton.tsx
 │   │   │   ├── NavigationLinks.test.tsx
@@ -212,7 +217,8 @@ AppMyTrip/
 │   │   │   ├── SharedAppPage.test.tsx
 │   │   │   ├── SharedAppPage.tsx
 │   │   │   ├── ThemeSelector.test.tsx
-│   │   │   └── ThemeSelector.tsx
+│   │   │   ├── ThemeSelector.tsx
+│   │   │   └── TripOverviewMap.tsx
 │   │   ├── data/
 │   │   │   ├── agentDayIntentSchema.json
 │   │   │   ├── agentResponseSchema.json
@@ -229,6 +235,8 @@ AppMyTrip/
 │   │   │   ├── useDismissable.ts
 │   │   │   ├── useInstallPrompt.test.ts
 │   │   │   ├── useInstallPrompt.ts
+│   │   │   ├── useMyLocation.test.ts
+│   │   │   ├── useMyLocation.ts
 │   │   │   ├── usePodcastPlayer.test.ts
 │   │   │   ├── usePodcastPlayer.ts
 │   │   │   ├── useRotatingHint.ts
@@ -252,6 +260,7 @@ AppMyTrip/
 │   │   │   ├── apiKey.ts
 │   │   │   ├── appDesign.test.ts
 │   │   │   ├── appDesign.ts
+│   │   │   ├── dayColors.ts
 │   │   │   ├── draftStore.test.ts
 │   │   │   ├── draftStore.ts
 │   │   │   ├── driveClient.ts
@@ -275,10 +284,14 @@ AppMyTrip/
 │   │   │   ├── language.ts
 │   │   │   ├── manualTrip.test.ts
 │   │   │   ├── manualTrip.ts
+│   │   │   ├── mapLabels.test.ts
+│   │   │   ├── mapLabels.ts
 │   │   │   ├── mapLinks.test.ts
 │   │   │   ├── mapLinks.ts
 │   │   │   ├── nativeGoogleAuth.test.ts
 │   │   │   ├── nativeGoogleAuth.ts
+│   │   │   ├── nearby.test.ts
+│   │   │   ├── nearby.ts
 │   │   │   ├── normalizeTrip.test.ts
 │   │   │   ├── normalizeTrip.ts
 │   │   │   ├── pdfExport.ts

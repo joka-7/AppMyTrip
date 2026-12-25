@@ -50,7 +50,7 @@ import PriceSummary from "./PriceSummary";
 
 // Leaflet + react-leaflet are large and only needed on the map tab — keep them
 // out of the initial AppFrame chunk.
-const MapView = lazy(() => import("./MapView"));
+const MapTab = lazy(() => import("./MapTab"));
 
 const SCROLL_ARROW_THRESHOLD = 4;
 
@@ -206,7 +206,6 @@ export default function AppFrame({
   const fontClass = FONT_CLASSES[appDesign.font];
   const bgClass = BACKGROUND_TEMPLATE_CLASSES[appDesign.backgroundTemplate];
   const safeDayIdx = Math.min(activeDay, Math.max(0, days.length - 1));
-  const day = days[safeDayIdx];
   const tripStartWeekday = tripData.startWeekday ?? tripStartWeekdayIndex(tripData.dates);
   const navById = Object.fromEntries(NAV_TABS.map((tab) => [tab.id, tab]));
   const visibleNavTabs = appDesign.tabOrder
@@ -218,10 +217,16 @@ export default function AppFrame({
   const albumUrl = safeUrl(tripData.photo_album_url);
 
   // Only jump to the configured start day when the trip's day *count* changes
-  // (a genuinely different/reloaded trip, or a day added/removed) — not on
-  // every edit, which creates a new `days` array reference (e.g. deleting a
-  // single activity) without changing which day the user is looking at.
+  // (a genuinely different/reloaded trip) — not on every edit, which creates a
+  // new `days` array reference (e.g. deleting a single activity) without
+  // changing which day the user is looking at. Days added or deleted right
+  // here pick their own day to show.
+  const isOwnDayEditRef = useRef(false);
   useEffect(() => {
+    if (isOwnDayEditRef.current) {
+      isOwnDayEditRef.current = false;
+      return;
+    }
     setActiveDay(startDayIndex(tripData, appDesign.startDay));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appDesign.startDay, days.length]);
@@ -301,6 +306,26 @@ export default function AppFrame({
   const handleMoveDay = (fromIndex: number, toIndex: number) => {
     onMoveDay?.(fromIndex, toIndex);
     setActiveDay(toIndex);
+  };
+
+  const handleAddDay = () => {
+    if (!onAddDay) return;
+    isOwnDayEditRef.current = true;
+    onAddDay();
+    setActiveDay(days.length);
+  };
+
+  const handleDeleteDay = (dayIndex: number) => {
+    if (!onDeleteDay) return;
+    isOwnDayEditRef.current = true;
+    onDeleteDay(dayIndex);
+    if (dayIndex < safeDayIdx) setActiveDay(safeDayIdx - 1);
+  };
+
+  const handleUndo = () => {
+    isOwnDayEditRef.current = undo?.kind === "dayDeleted";
+    onUndo?.();
+    if (undo?.kind === "dayDeleted") setActiveDay(Number(undo.name) - 1);
   };
 
   const handleShowOnMap = (activityId: string) => {
@@ -537,7 +562,7 @@ export default function AppFrame({
                 </button>
                 {onDeleteDay && (
                   <button
-                    onClick={() => onDeleteDay(idx)}
+                    onClick={() => handleDeleteDay(idx)}
                     aria-label={t("appFrame.deleteDayAria")}
                     className="p-1 text-red-500 hover:text-red-700"
                   >
@@ -549,7 +574,7 @@ export default function AppFrame({
           ))}
           {onAddDay && (
             <button
-              onClick={onAddDay}
+              onClick={handleAddDay}
               className="w-full flex items-center justify-center gap-2 text-sm font-semibold text-primary hover:text-primary-dark py-2 border-2 border-dashed border-outline rounded-lg"
             >
               <Plus size={16} />
@@ -657,10 +682,10 @@ export default function AppFrame({
                 </div>
               }
             >
-              <MapView
-                key={day.dayNum}
-                tripMeta={tripData}
-                activities={day.activities}
+              <MapTab
+                tripData={tripData}
+                dayIndex={safeDayIdx}
+                onSelectDay={setActiveDay}
                 onUpdateActivity={handleUpdateActivity}
                 onAddActivity={onAddActivity ? handleAddActivity : undefined}
                 focusActivityId={focusActivityId}
@@ -725,7 +750,7 @@ export default function AppFrame({
             {t(UNDO_LABEL_KEYS[undo.kind], { name: undo.name })}
           </span>
           <button
-            onClick={onUndo}
+            onClick={handleUndo}
             className="shrink-0 flex items-center gap-1.5 font-semibold px-3 py-2 rounded-lg hover:bg-white/10"
           >
             <Undo2 size={16} />
