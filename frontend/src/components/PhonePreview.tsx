@@ -3,7 +3,7 @@ import type { Activity, TripData } from "../api";
 import type { TripUndo } from "../hooks/useTripEditing";
 import type { AppDesign } from "../services/appDesign";
 import AppFrame from "./AppFrame";
-import type { ChecklistTarget } from "./ChecklistPanel";
+import type { ChecklistItemEdit, ChecklistTarget } from "./ChecklistPanel";
 import type { AgentMessage } from "./ChatPanel";
 import type { MoneyActions } from "./MoneyPanel";
 
@@ -59,7 +59,11 @@ export default function PhonePreview({
   onDeleteDay?: (dayIndex: number) => void;
   onMoveDay?: (fromIndex: number, toIndex: number) => void;
   onAddChecklistItem?: (target: ChecklistTarget, text: string) => void;
-  onUpdateChecklistItem?: (target: ChecklistTarget, itemId: string, text: string) => void;
+  onUpdateChecklistItem?: (
+    target: ChecklistTarget,
+    itemId: string,
+    edit: ChecklistItemEdit,
+  ) => void;
   onDeleteChecklistItem?: (target: ChecklistTarget, itemId: string) => void;
   onSuggestChecklist?: () => void;
   isSuggestingChecklist?: boolean;

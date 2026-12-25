@@ -8,7 +8,7 @@ import type {
   TripDay,
   TripMoney,
 } from "../api";
-import type { ChecklistTarget } from "../components/ChecklistPanel";
+import type { ChecklistItemEdit, ChecklistTarget } from "../components/ChecklistPanel";
 import { tripStartWeekdayIndex } from "../services/hebrewDate";
 import { parseActivityStartTime } from "../services/icsExport";
 import { newActivityId } from "../services/id";
@@ -280,12 +280,12 @@ export function useTripEditing(
   );
 
   const handleUpdateChecklistItem = useCallback(
-    (target: ChecklistTarget, itemId: string, text: string) => {
+    (target: ChecklistTarget, itemId: string, { text, bringer }: ChecklistItemEdit) => {
       const trimmed = text.trim();
       if (!trimmed) return;
-      patchChecklist(target, (items) =>
-        items.map((item) => (item.id === itemId ? { ...item, text: trimmed } : item)),
-      );
+      const edited: ChecklistItem = { id: itemId, text: trimmed };
+      if (bringer?.trim()) edited.bringer = bringer.trim();
+      patchChecklist(target, (items) => items.map((item) => (item.id === itemId ? edited : item)));
     },
     [patchChecklist],
   );

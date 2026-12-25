@@ -298,6 +298,8 @@ flowchart TB
 |---------|---------|-------|
 | `apiKey.ts` | `LLMProvider`, `PROVIDERS`, `getApiProvider`, `setApiProvider`, `getApiKeysForProvider`, `getAllCredentials`, `addApiKey`, `removeApiKey`, `getRetiredProviderNames`, `forgetRetiredProviderKeys` | Several keys per provider (`gemini`/`groq`/`openai`/`anthropic`) in `localStorage`; `getAllCredentials` lists the active provider first and omits providers with no key. Keys saved for the dropped OpenRouter/Cerebras/Mistral stay stored, unused, until `forgetRetiredProviderKeys` or the next `addApiKey`/`removeApiKey` (both rewrite storage without them); `AiSettingsPanel` names them in a notice with a button that calls it |
 | `tripAi.ts` | see section 2 | The AI steps, run in the browser |
+| `packingTemplates.ts` | `PACKING_TEMPLATES`, `missingItems` | Each list is one translation, items separated by a vertical bar |
+| `privateTripData.ts` | `tripForAi`, `restoreAfterAi` | The only place that decides what of a trip stays out of AI prompts: money and who brings what |
 | `tripMoney.ts` | `spendingTotals`, `amountInTripCurrency`, `currenciesWithoutRate`, `settleUp`, `isTravelerInUse`, `withoutMoney`, `keepMoney`, `formatMoney` | Pure. `settleUp` works in cents, so shares always add up to the expense, and pays the biggest debts first |
 | `nearby.ts` | `distanceMeters`, `nearestStops` | Straight-line distance to the stops map apps can navigate to |
 | `placePins.ts` | `Pin`, `pointPin`, `placePin`, `NO_PIN`, `pinOf`, `needsLocating`, `findPin`, `keepPins` | A pin is `map_coordinates` + `place_name` + `pin_confirmed`, always changed together. `findPin` searches near the current pin, and accepts a bare title only if the result's name matches it. `keepPins` restores pins after an AI edit |

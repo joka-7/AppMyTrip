@@ -60,6 +60,8 @@ export type TravelMode = "driving" | "walking" | "bicycling" | "transit" | "hiki
 export interface ChecklistItem {
   id: string;
   text: string;
+  /** Name of whoever brings it. Shown to everyone with the trip, but never sent to the AI. */
+  bringer?: string;
 }
 
 export interface TripDay {

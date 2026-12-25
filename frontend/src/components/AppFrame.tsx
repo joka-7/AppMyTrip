@@ -42,7 +42,7 @@ import { currentTripDayNum } from "../services/icsExport";
 import { safeUrl } from "../services/safeUrl";
 import type { AgentMessage } from "./ChatPanel";
 import ChatPanel from "./ChatPanel";
-import ChecklistPanel, { type ChecklistTarget } from "./ChecklistPanel";
+import ChecklistPanel, { type ChecklistItemEdit, type ChecklistTarget } from "./ChecklistPanel";
 import ItineraryList from "./ItineraryList";
 import PodcastPlayer from "./PodcastPlayer";
 import MoneyPanel, { type MoneyActions } from "./MoneyPanel";
@@ -163,7 +163,11 @@ export default function AppFrame({
   welcomeStorageKey?: string;
   /** Checklist edits. `null` targets the trip-wide list, a number targets that day. */
   onAddChecklistItem?: (target: ChecklistTarget, text: string) => void;
-  onUpdateChecklistItem?: (target: ChecklistTarget, itemId: string, text: string) => void;
+  onUpdateChecklistItem?: (
+    target: ChecklistTarget,
+    itemId: string,
+    edit: ChecklistItemEdit,
+  ) => void;
   onDeleteChecklistItem?: (target: ChecklistTarget, itemId: string) => void;
   /** Omit to hide the "AI suggestions" button entirely (e.g. a read-only view). */
   onSuggestChecklist?: () => void;

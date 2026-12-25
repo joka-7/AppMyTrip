@@ -227,6 +227,7 @@ erDiagram
     CHECKLIST_ITEM {
         string id
         string text
+        string bringer "optional"
     }
 ```
 
@@ -265,14 +266,18 @@ erDiagram
   route and would therefore be wrong for most legs of a mixed day.
 - **`TripData.money`** (`services/tripMoney.ts`) is actual spending, next to the
   planned `Activity.price`. It is private: `withoutMoney` strips it from share links and
-  AI prompts, and `keepMoney` puts it back after an AI edit. It is saved to the owner's
+  AI prompts, and `keepMoney` puts it back after an AI edit (see `privateTripData.ts`). It is saved to the owner's
   Drive and included in an exported trip file. Exchange rates are typed in by the user,
   and an expense whose currency has no rate is left out of the totals, with a notice.
 - **Checklists** ("what we need") hang off both `TripDay` and `TripData`: per-day
   items for that day's activities, trip-wide items for documents and chargers.
   Tick state is deliberately *not* in the model — it lives in each viewer's
   localStorage, so a shared link works read-only and one person packing doesn't
-  tick the box for everyone.
+  tick the box for everyone. `bringer`, the name of whoever brings an item, is part of
+  the model and of share links, but not of AI prompts.
+- **What the AI never sees** is decided in one place, `services/privateTripData.ts`:
+  `tripForAi` strips money and bringers from every prompt, and `restoreAfterAi` puts them
+  back into the reply.
 - **`TripDay.dayNum`** is kept as a gapless `1..N` sequence matching array order —
   day tabs, `icsExport`'s per-day calendar-date math, and the Hebrew weekday
   labels all key off it. `frontend/src/hooks/useTripEditing.ts` renumbers it after

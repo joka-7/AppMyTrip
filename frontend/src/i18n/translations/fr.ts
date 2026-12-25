@@ -249,6 +249,29 @@ export const fr: Record<TranslationKey, string> = {
   "checklist.suggesting": "Préparation des suggestions…",
   "checklist.suggestFailed": "Impossible d'obtenir des suggestions. Réessayez.",
   "checklist.packed": "{done} sur {total} préparés",
+  "checklist.bringer": "Qui l'apporte ?",
+  "checklist.broughtBy": "Apporté par",
+  "packing.choose": "Liste toute prête",
+  "packing.hint":
+    "Choisissez un type de voyage : les articles manquants s'ajoutent à la liste générale.",
+  "packing.abroad": "À l'étranger",
+  "packing.abroadItems":
+    "Passeport|Assurance voyage|Billets d'avion|Carte bancaire|Adaptateur électrique|Chargeur de téléphone|Batterie externe|Médicaments habituels|Affaires de toilette",
+  "packing.beach": "Plage",
+  "packing.beachItems":
+    "Maillot de bain|Serviette|Crème solaire|Chapeau|Lunettes de soleil|Tongs|Eau|Sac pour vêtements mouillés",
+  "packing.hike": "Randonnée",
+  "packing.hikeItems":
+    "Chaussures de marche|Eau|Chapeau|Crème solaire|En-cas|Trousse de secours|Batterie externe|Carte hors ligne",
+  "packing.winter": "Hiver",
+  "packing.winterItems":
+    "Manteau|Gants|Écharpe|Bonnet|Chaussettes chaudes|Parapluie|Chaussures imperméables|Crème hydratante",
+  "packing.camping": "Camping",
+  "packing.campingItems":
+    "Tente|Sac de couchage|Matelas de sol|Lampe torche|Réchaud|Couverts et assiettes|Eau|Anti-moustiques",
+  "packing.kids": "Avec enfants",
+  "packing.kidsItems":
+    "Vêtements de rechange|Lingettes|En-cas|Gourde|Jeux de voyage|Médicaments pour enfants|Chapeau|Crème solaire",
   "shareUpdate.outdated": "Le lien partagé montre une ancienne version.",
   "shareUpdate.update": "Mettre à jour le lien",
   "shareUpdate.updating": "Mise à jour…",

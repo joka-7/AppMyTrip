@@ -82,10 +82,32 @@ describe("ChecklistPanel", () => {
       target: { value: "Trail shoes" },
     });
     fireEvent.click(screen.getByRole("button", { name: "שמירה" }));
-    expect(onUpdateItem).toHaveBeenCalledWith(0, "d1a", "Trail shoes");
+    expect(onUpdateItem).toHaveBeenCalledWith(0, "d1a", { text: "Trail shoes", bringer: "" });
 
     fireEvent.click(screen.getByLabelText("מחיקת הפריט Passport"));
     expect(onDeleteItem).toHaveBeenCalledWith(null, "t1");
+  });
+
+  it("adds only the missing items of a ready-made list to the trip-wide one", () => {
+    const onAddItem = vi.fn();
+    renderPanel({
+      tripData: { ...trip, checklist: [{ id: "t1", text: "מגבת" }] },
+      onAddItem,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "רשימה מוכנה" }));
+    fireEvent.click(screen.getByRole("button", { name: /^ים/ }));
+    expect(onAddItem).toHaveBeenCalledTimes(7);
+    expect(onAddItem).toHaveBeenCalledWith(null, "בגד ים");
+    expect(onAddItem).not.toHaveBeenCalledWith(null, "מגבת");
+  });
+
+  it("records who brings an item, and shows it to every viewer", () => {
+    const onUpdateItem = vi.fn();
+    renderPanel({ onUpdateItem });
+    fireEvent.click(screen.getByLabelText("עריכת הפריט Passport"));
+    fireEvent.change(screen.getByLabelText("מי מביא?"), { target: { value: "Dana" } });
+    fireEvent.click(screen.getByRole("button", { name: "שמירה" }));
+    expect(onUpdateItem).toHaveBeenCalledWith(null, "t1", { text: "Passport", bringer: "Dana" });
   });
 
   it("hides editing affordances for a read-only viewer", () => {

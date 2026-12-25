@@ -232,8 +232,16 @@ describe("useTripEditing checklists", () => {
     const tripItemId = result.current.trip.checklist![0].id;
     const dayItemId = result.current.trip.days[0].checklist![0].id;
 
-    act(() => result.current.handleUpdateChecklistItem(0, dayItemId, "Trail shoes"));
-    expect(result.current.trip.days[0].checklist?.[0].text).toBe("Trail shoes");
+    act(() =>
+      result.current.handleUpdateChecklistItem(0, dayItemId, {
+        text: "Trail shoes",
+        bringer: " Dana ",
+      }),
+    );
+    expect(result.current.trip.days[0].checklist?.[0]).toMatchObject({
+      text: "Trail shoes",
+      bringer: "Dana",
+    });
     expect(result.current.trip.checklist?.[0].text).toBe("Passport");
 
     act(() => result.current.handleDeleteChecklistItem(null, tripItemId));

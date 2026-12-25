@@ -423,7 +423,10 @@ A bottom tab listing what to bring, split into a trip-wide section (documents,
 chargers) and one per day (boots for a trail day, a swimsuit for a beach day).
 Items are edited by hand and can be pre-filled by the AI — either via Step 2's
 "packing" option or the tab's own "AI suggestions" button, which merges
-suggestions in by text so it never overwrites what you already wrote. Ticking an
+suggestions in by text so it never overwrites what you already wrote. Ready-made
+lists (abroad, beach, hiking, winter, camping, kids) add whatever is missing without
+any AI. Each item can say who brings it: everyone with the link sees the name, and it
+is never sent to the AI. Ticking an
 item is stored per viewer in `localStorage`, not in the trip: everyone sharing a
 link sees the same list but packs their own bag, and a read-only viewer can still
 use it. Like the itinerary, the checklist is included when the trip is printed.

@@ -10,7 +10,7 @@ import type { AppDesign } from "../services/appDesign";
 import { getCurrentSession, saveTrip, shareTrip, signInWithGoogle } from "../services/tripsStore";
 import { useTripBranding } from "../hooks/useTripBranding";
 import AppFrame from "./AppFrame";
-import type { ChecklistTarget } from "./ChecklistPanel";
+import type { ChecklistItemEdit, ChecklistTarget } from "./ChecklistPanel";
 import InstallAppButton from "./InstallAppButton";
 import LinkDisplay from "./LinkDisplay";
 import SettingsMenu from "./SettingsMenu";
@@ -82,7 +82,11 @@ export default function SharedAppPage({
   onDeleteDay?: (dayIndex: number) => void;
   onMoveDay?: (fromIndex: number, toIndex: number) => void;
   onAddChecklistItem?: (target: ChecklistTarget, text: string) => void;
-  onUpdateChecklistItem?: (target: ChecklistTarget, itemId: string, text: string) => void;
+  onUpdateChecklistItem?: (
+    target: ChecklistTarget,
+    itemId: string,
+    edit: ChecklistItemEdit,
+  ) => void;
   onDeleteChecklistItem?: (target: ChecklistTarget, itemId: string) => void;
   onSuggestChecklist?: () => void;
   isSuggestingChecklist?: boolean;

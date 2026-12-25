@@ -244,6 +244,29 @@ export const en: Record<TranslationKey, string> = {
   "checklist.suggesting": "Preparing suggestions…",
   "checklist.suggestFailed": "Couldn't fetch suggestions. Please try again.",
   "checklist.packed": "{done} of {total} packed",
+  "checklist.bringer": "Who brings it?",
+  "checklist.broughtBy": "Brought by",
+  "packing.choose": "Ready-made list",
+  "packing.hint":
+    "Pick a kind of trip and the items you're missing are added to the trip-wide list.",
+  "packing.abroad": "Abroad",
+  "packing.abroadItems":
+    "Passport|Travel insurance|Flight tickets|Credit card|Power adapter|Phone charger|Power bank|Regular medication|Toiletries",
+  "packing.beach": "Beach",
+  "packing.beachItems":
+    "Swimsuit|Towel|Sunscreen|Hat|Sunglasses|Flip-flops|Water|Bag for wet clothes",
+  "packing.hike": "Hiking",
+  "packing.hikeItems":
+    "Hiking shoes|Water|Hat|Sunscreen|Snacks|First-aid kit|Power bank|Offline map",
+  "packing.winter": "Winter",
+  "packing.winterItems":
+    "Coat|Gloves|Scarf|Warm hat|Warm socks|Umbrella|Waterproof shoes|Moisturiser",
+  "packing.camping": "Camping",
+  "packing.campingItems":
+    "Tent|Sleeping bag|Sleeping mat|Torch|Camping stove|Cutlery and plates|Water|Insect repellent",
+  "packing.kids": "With kids",
+  "packing.kidsItems":
+    "Change of clothes|Wet wipes|Snacks|Water bottle|Travel games|Children's medication|Hat|Sunscreen",
   "shareUpdate.outdated": "The link you shared shows an older version.",
   "shareUpdate.update": "Update link",
   "shareUpdate.updating": "Updating…",

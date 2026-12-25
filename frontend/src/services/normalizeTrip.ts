@@ -68,7 +68,12 @@ const coordinatesOrNull: Fix = (value) => {
 
 const checklist: Fix = (value) =>
   objects(value)
-    .map((item) => ({ ...item, id: text(item.id) || newActivityId(), text: text(item.text) }))
+    .map(({ bringer, ...item }) => ({
+      ...item,
+      id: text(item.id) || newActivityId(),
+      text: text(item.text),
+      ...(text(bringer) && { bringer: text(bringer) }),
+    }))
     .filter((item) => (item as ChecklistItem).text);
 
 /** Applies `required` always and `optional` only to fields that are set, keeping every other field. */
