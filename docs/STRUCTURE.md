@@ -120,6 +120,7 @@ AppMyTrip/
 │   ├── e2e/                                      # Playwright end-to-end tests (real browser, AI provider mocked)
 │   │   ├── a11y.spec.ts
 │   │   ├── builder-flow.spec.ts
+│   │   ├── gear-and-view.spec.ts
 │   │   ├── manual-trip.spec.ts
 │   │   ├── mixed-day.spec.ts
 │   │   ├── mobile-layout.spec.ts
@@ -220,7 +221,9 @@ AppMyTrip/
 │   │   │   ├── SharedAppPage.tsx
 │   │   │   ├── ThemeSelector.test.tsx
 │   │   │   ├── ThemeSelector.tsx
-│   │   │   └── TripOverviewMap.tsx
+│   │   │   ├── TripOverviewMap.tsx
+│   │   │   ├── ViewPreferencesPanel.test.tsx
+│   │   │   └── ViewPreferencesPanel.tsx
 │   │   ├── data/
 │   │   │   ├── agentDayIntentSchema.json
 │   │   │   ├── agentResponseSchema.json
@@ -326,7 +329,9 @@ AppMyTrip/
 │   │   │   ├── tripMoney.test.ts
 │   │   │   ├── tripMoney.ts
 │   │   │   ├── tripsStore.test.ts
-│   │   │   └── tripsStore.ts
+│   │   │   ├── tripsStore.ts
+│   │   │   ├── viewPreferences.test.ts
+│   │   │   └── viewPreferences.ts
 │   │   ├── test/
 │   │   │   └── setup.ts
 │   │   ├── App.editLink.test.tsx

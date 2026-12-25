@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import {
   Calendar,
@@ -15,6 +15,7 @@ import {
   MessageCircle,
   Pencil,
   Plus,
+  SlidersHorizontal,
   Smartphone,
   Trash2,
   Undo2,
@@ -40,6 +41,13 @@ import {
 import { hebrewWeekdayLetter, tripStartWeekdayIndex } from "../services/hebrewDate";
 import { currentTripDayNum } from "../services/icsExport";
 import { safeUrl } from "../services/safeUrl";
+import {
+  applyViewPreferences,
+  loadViewPreferences,
+  preferencesFrom,
+  saveViewPreferences,
+  type ViewPreferences,
+} from "../services/viewPreferences";
 import type { AgentMessage } from "./ChatPanel";
 import ChatPanel from "./ChatPanel";
 import ChecklistPanel, { type ChecklistItemEdit, type ChecklistTarget } from "./ChecklistPanel";
@@ -47,6 +55,7 @@ import ItineraryList from "./ItineraryList";
 import PodcastPlayer from "./PodcastPlayer";
 import MoneyPanel, { type MoneyActions } from "./MoneyPanel";
 import PriceSummary from "./PriceSummary";
+import ViewPreferencesPanel from "./ViewPreferencesPanel";
 
 // Leaflet + react-leaflet are large and only needed on the map tab — keep them
 // out of the initial AppFrame chunk.
@@ -102,7 +111,8 @@ function startDayIndex(trip: TripData, startDay: number): number {
  */
 export default function AppFrame({
   tripData,
-  appDesign,
+  appDesign: tripDesign,
+  isPersonal = false,
   agentMessages,
   chatInput,
   onChangeChatInput,
@@ -136,6 +146,8 @@ export default function AppFrame({
 }: {
   tripData: TripData;
   appDesign: AppDesign;
+  /** Applies, and offers to change, how this person likes to see their trips. */
+  isPersonal?: boolean;
   agentMessages: AgentMessage[];
   chatInput: string;
   onChangeChatInput: (text: string) => void;
@@ -182,6 +194,17 @@ export default function AppFrame({
   const isRtl = dir === "rtl";
   const PrevDaysIcon = isRtl ? ChevronRight : ChevronLeft;
   const NextDaysIcon = isRtl ? ChevronLeft : ChevronRight;
+  const [preferences, setPreferences] = useState(loadViewPreferences);
+  const [isChoosingView, setIsChoosingView] = useState(false);
+  // Memoized: effects below depend on its fields' identity.
+  const appDesign = useMemo(
+    () => (isPersonal && preferences ? applyViewPreferences(tripDesign, preferences) : tripDesign),
+    [isPersonal, preferences, tripDesign],
+  );
+  const changePreferences = (next: ViewPreferences | null) => {
+    setPreferences(next);
+    saveViewPreferences(next);
+  };
   const days = tripData.days ?? [];
   const hasTrip = days.length > 0;
   const [activeDay, setActiveDay] = useState(() => startDayIndex(tripData, appDesign.startDay));
@@ -246,9 +269,10 @@ export default function AppFrame({
     strip.scrollLeft += tabRect.left + tabRect.width / 2 - (stripRect.left + stripRect.width / 2);
   }, [activeDay, days.length]);
 
+  // The effect below moves on from it when it is hidden.
   useEffect(() => {
-    setActiveTab(resolveDefaultTab(appDesign.defaultTab, appDesign.visibleTabs));
-  }, [appDesign.defaultTab, appDesign.visibleTabs]);
+    setActiveTab(appDesign.defaultTab);
+  }, [appDesign.defaultTab]);
 
   useEffect(() => {
     if (!appDesign.visibleTabs[activeTab]) {
@@ -421,17 +445,38 @@ export default function AppFrame({
               )}
             </div>
             {hasTrip && (
-              <button
-                onClick={startEditingHeader}
-                aria-label={t("appFrame.editHeaderAria")}
-                className="text-white/70 hover:text-white p-2.5 -m-2.5"
-              >
-                <Pencil size={14} />
-              </button>
+              <div className="flex -m-2.5">
+                {isPersonal && (
+                  <button
+                    onClick={() => setIsChoosingView((v) => !v)}
+                    aria-label={t("view.heading")}
+                    aria-expanded={isChoosingView}
+                    className="text-white/70 hover:text-white p-2.5"
+                  >
+                    <SlidersHorizontal size={16} />
+                  </button>
+                )}
+                <button
+                  onClick={startEditingHeader}
+                  aria-label={t("appFrame.editHeaderAria")}
+                  className="text-white/70 hover:text-white p-2.5"
+                >
+                  <Pencil size={14} />
+                </button>
+              </div>
             )}
           </div>
         )}
       </div>
+
+      {isPersonal && isChoosingView && (
+        <ViewPreferencesPanel
+          design={tripDesign}
+          preferences={preferences ?? preferencesFrom(tripDesign)}
+          onChange={changePreferences}
+          onReset={() => changePreferences(null)}
+        />
+      )}
 
       {showWelcome && (
         <div className="shrink-0 bg-primary/10 border-b border-primary/20 px-4 py-3 flex items-start gap-3 animate-fade-in">

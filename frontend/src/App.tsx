@@ -953,6 +953,7 @@ function TripBuilder() {
             <div className="flex-1 min-h-0">
               <Suspense fallback={<StepFallback />}>
                 <AppFrame
+                  isPersonal
                   tripData={tripData}
                   appDesign={appDesign}
                   agentMessages={agentMessages}

@@ -417,6 +417,13 @@ any currency (at a rate you enter, so it works offline), a budget, totals per ca
 and who owes whom when several travelers share costs. Expenses are never part of a share
 link or an AI request.
 
+### Your own view
+
+The sliders icon at the top of the full-screen app and of a shared trip lets each person
+hide and reorder tabs, choose which one opens first, and set the text density. The choice
+is kept on that device, applies to every trip opened there, and changes nothing for
+anyone else.
+
 ### "What we need" checklist
 
 A bottom tab listing what to bring, split into a trip-wide section (documents,

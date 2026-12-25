@@ -278,6 +278,9 @@ erDiagram
 - **What the AI never sees** is decided in one place, `services/privateTripData.ts`:
   `tripForAi` strips money and bringers from every prompt, and `restoreAfterAi` puts them
   back into the reply.
+- **View preferences** (`services/viewPreferences.ts`) are one person's tabs, tab order,
+  opening tab and density, kept in `localStorage` and laid over the trip's `appDesign`
+  when it is shown. They are never saved with the trip.
 - **`TripDay.dayNum`** is kept as a gapless `1..N` sequence matching array order —
   day tabs, `icsExport`'s per-day calendar-date math, and the Hebrew weekday
   labels all key off it. `frontend/src/hooks/useTripEditing.ts` renumbers it after

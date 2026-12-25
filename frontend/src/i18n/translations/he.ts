@@ -262,6 +262,12 @@ export const he = {
   "packing.kids": "עם ילדים",
   "packing.kidsItems":
     "בגדים להחלפה|מגבונים|חטיפים|בקבוק מים|משחקים לדרך|תרופות לילדים|כובע|קרם הגנה",
+  "view.heading": "התאמת התצוגה שלי",
+  "view.hint": "הבחירה נשמרת רק במכשיר הזה, ולא משנה את הטיול לאחרים.",
+  "view.moveEarlier": "הזזת {name} קדימה",
+  "view.moveLater": "הזזת {name} אחורה",
+  "view.opensOn": "נפתח על",
+  "view.reset": "חזרה לתצוגה הרגילה",
   "shareUpdate.outdated": "הקישור ששיתפתם מציג גרסה ישנה.",
   "shareUpdate.update": "עדכון הקישור",
   "shareUpdate.updating": "מעדכנים…",

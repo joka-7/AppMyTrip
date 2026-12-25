@@ -267,6 +267,12 @@ export const en: Record<TranslationKey, string> = {
   "packing.kids": "With kids",
   "packing.kidsItems":
     "Change of clothes|Wet wipes|Snacks|Water bottle|Travel games|Children's medication|Hat|Sunscreen",
+  "view.heading": "My view",
+  "view.hint": "Saved on this device only. It doesn't change the trip for anyone else.",
+  "view.moveEarlier": "Move {name} earlier",
+  "view.moveLater": "Move {name} later",
+  "view.opensOn": "Opens on",
+  "view.reset": "Back to the standard view",
   "shareUpdate.outdated": "The link you shared shows an older version.",
   "shareUpdate.update": "Update link",
   "shareUpdate.updating": "Updating…",

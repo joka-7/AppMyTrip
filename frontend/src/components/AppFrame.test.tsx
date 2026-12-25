@@ -289,4 +289,47 @@ describe("AppFrame", () => {
       expect(scrollBy).toHaveBeenCalledWith({ left, behavior: "smooth" });
     });
   });
+
+  describe("personal view", () => {
+    afterEach(() => localStorage.clear());
+
+    const renderFrame = (isPersonal: boolean) =>
+      render(
+        <AppFrame
+          isPersonal={isPersonal}
+          tripData={trip}
+          appDesign={DEFAULT_APP_DESIGN}
+          agentMessages={[]}
+          chatInput=""
+          onChangeChatInput={vi.fn()}
+          onSendMessage={vi.fn()}
+          chatEndRef={createRef()}
+          onUpdateActivity={vi.fn()}
+          onUpdateTrip={vi.fn()}
+        />,
+      );
+
+    it("hides a tab without leaving the open one, remembers it, and can be reset", () => {
+      const { unmount } = renderFrame(true);
+      fireEvent.click(screen.getByRole("button", { name: "מפה" }));
+      fireEvent.click(screen.getByRole("button", { name: "התאמת התצוגה שלי" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "כסף" }));
+      expect(screen.queryByRole("button", { name: "כסף" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "מפה" })).toHaveAttribute("aria-current", "page");
+
+      unmount();
+      renderFrame(true);
+      expect(screen.queryByRole("button", { name: "כסף" })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "התאמת התצוגה שלי" }));
+      fireEvent.click(screen.getByRole("button", { name: "חזרה לתצוגה הרגילה" }));
+      expect(screen.getByRole("button", { name: "כסף" })).toBeInTheDocument();
+    });
+
+    it("shows the trip's own design where it is being designed", () => {
+      localStorage.setItem("appmytrip.viewPreferences", '{"hiddenTabs":["price"]}');
+      renderFrame(false);
+      expect(screen.getByRole("button", { name: "כסף" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "התאמת התצוגה שלי" })).not.toBeInTheDocument();
+    });
+  });
 });

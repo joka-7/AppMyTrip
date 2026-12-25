@@ -272,6 +272,12 @@ export const fr: Record<TranslationKey, string> = {
   "packing.kids": "Avec enfants",
   "packing.kidsItems":
     "Vêtements de rechange|Lingettes|En-cas|Gourde|Jeux de voyage|Médicaments pour enfants|Chapeau|Crème solaire",
+  "view.heading": "Mon affichage",
+  "view.hint": "Enregistré uniquement sur cet appareil. Le voyage ne change pas pour les autres.",
+  "view.moveEarlier": "Avancer {name}",
+  "view.moveLater": "Reculer {name}",
+  "view.opensOn": "S'ouvre sur",
+  "view.reset": "Revenir à l'affichage habituel",
   "shareUpdate.outdated": "Le lien partagé montre une ancienne version.",
   "shareUpdate.update": "Mettre à jour le lien",
   "shareUpdate.updating": "Mise à jour…",
