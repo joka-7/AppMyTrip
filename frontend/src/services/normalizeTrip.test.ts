@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { ensureActivityIds, ensureStartWeekday, normalizeTripForLoad } from "./normalizeTrip";
+import {
+  ensureActivityIds,
+  ensureStartWeekday,
+  normalizeTripForLoad,
+  repairTrip,
+} from "./normalizeTrip";
 import type { TripData } from "../api";
 
 function trip(activities: Array<Partial<{ id: string; title: string }>>): TripData {
@@ -69,5 +74,127 @@ describe("normalizeTripForLoad", () => {
     });
     expect(result.days[0].activities[0].id).toBeTruthy();
     expect(result.startWeekday).toBe(0);
+  });
+});
+
+describe("repairTrip", () => {
+  it("returns a healthy trip unchanged, including fields it does not know", () => {
+    const healthy = {
+      ...trip([{ id: "a", title: "x".repeat(9000) }]),
+      language: "he",
+      startWeekday: 0,
+      futureField: { keep: "me" },
+    };
+    expect(repairTrip(healthy)).toEqual(healthy);
+  });
+
+  it.each([
+    ["a missing day", { days: [null, { dayNum: 2, activities: [] }] }, [2]],
+    ["a day with no activity list", { days: [{ dayNum: 1, activities: "x" }] }, [1]],
+    ["a day with no number", { days: [{ activities: [] }] }, [1]],
+    ["no day list at all", { days: "x" }, []],
+  ])("survives %s", (_name, broken, dayNums) => {
+    const fixed = repairTrip(broken);
+    expect(fixed.days.map((d) => d.dayNum)).toEqual(dayNums);
+    expect(fixed.days.every((d) => Array.isArray(d.activities))).toBe(true);
+    expect([fixed.title, fixed.dates]).toEqual(["", ""]);
+  });
+
+  it("repairs damaged spending without losing valid expenses", () => {
+    const valid = {
+      id: "e",
+      title: "Ice cream",
+      amount: 4.5,
+      currency: "€",
+      category: "food",
+      dayNum: 1,
+      paidBy: "a",
+      sharedBy: ["a"],
+    };
+    const fixed = repairTrip({
+      title: "",
+      dates: "",
+      days: [],
+      money: {
+        expenses: [valid, null, { id: "x", amount: "oops", category: "?", sharedBy: "a" }],
+        travelers: [{ id: "a", name: "Ana" }, 5],
+        budget: -3,
+        rates: { "€": 4, $: "x" },
+        ratesCurrency: "₪",
+      },
+    });
+    expect(fixed.money).toEqual({
+      expenses: [
+        valid,
+        {
+          id: "x",
+          title: "",
+          amount: 0,
+          currency: "",
+          category: "other",
+          dayNum: null,
+          paidBy: null,
+          sharedBy: [],
+        },
+      ],
+      travelers: [{ id: "a", name: "Ana" }],
+      budget: null,
+      rates: { "€": 4 },
+      ratesCurrency: "₪",
+    });
+  });
+
+  it("replaces only the wrongly typed fields of an activity", () => {
+    const fixed = repairTrip({
+      title: 7,
+      dates: {},
+      startWeekday: "3",
+      checklist: [null, { id: "c", text: "Passport" }, { id: "d", text: {} }],
+      days: [
+        {
+          dayNum: 1,
+          checklist: "x",
+          activities: [
+            null,
+            {
+              id: "a",
+              time: 9,
+              title: { a: 1 },
+              desc: "kept",
+              type: "sightseeing",
+              price: "25",
+              url: 5,
+              map_coordinates: { lat: "x", lng: 500 },
+              travel_mode: "teleport",
+            },
+          ],
+        },
+      ],
+    });
+    expect(fixed).toEqual({
+      title: "7",
+      dates: "",
+      startWeekday: null,
+      checklist: [{ id: "c", text: "Passport" }],
+      days: [
+        {
+          dayNum: 1,
+          checklist: [],
+          activities: [
+            {
+              id: "a",
+              time: "9",
+              title: "",
+              desc: "kept",
+              type: "attraction",
+              price: 25,
+              url: null,
+              map_coordinates: null,
+              travel_mode: null,
+            },
+          ],
+        },
+      ],
+    });
   });
 });

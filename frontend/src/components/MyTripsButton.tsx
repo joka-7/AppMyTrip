@@ -32,11 +32,14 @@ const STAGE_LABEL_KEYS: Record<TripStage, TranslationKey> = {
 export default function MyTripsButton({
   tripId,
   onTripIdChange,
+  onConfirmReplace,
   onLoadTrip,
 }: {
   /** Id of the trip currently being edited — used to clear it if that exact trip gets deleted. */
   tripId: string | null;
   onTripIdChange: (tripId: string | null) => void;
+  /** Resolves false when the user would rather keep the unsaved trip on screen. */
+  onConfirmReplace: () => Promise<boolean>;
   onLoadTrip: (trip: TripData, tripId: string, appDesign: AppDesign) => void;
 }) {
   const { t } = useI18n();
@@ -105,6 +108,7 @@ export default function MyTripsButton({
         window.location.assign(link);
         return;
       }
+      if (!(await onConfirmReplace())) return;
       const { trip: loaded, appDesign: loadedAppDesign } = await loadTrip(trip.id);
       onLoadTrip(loaded, trip.id, loadedAppDesign);
       closePanel();
@@ -211,10 +215,10 @@ export default function MyTripsButton({
                       ? t("cloud.deleteConfirmAria", { name: trip.name })
                       : t("cloud.deleteAria", { name: trip.name })
                   }
-                  className={`p-1 ${
+                  className={`p-2 ${
                     confirmDeleteId === trip.id
                       ? "opacity-100 text-red-600 font-semibold text-[10px] px-1.5"
-                      : "opacity-0 group-hover:opacity-100 focus:opacity-100 text-ink-muted hover:text-red-500"
+                      : "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus:opacity-100 text-ink-muted hover:text-red-500"
                   }`}
                 >
                   {confirmDeleteId === trip.id ? t("cloud.deleteConfirm") : <X size={14} />}

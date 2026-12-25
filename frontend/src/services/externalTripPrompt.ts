@@ -23,6 +23,7 @@ import type { EnhanceOptions, TripData } from "../api";
 import agentResponseSchema from "../data/agentResponseSchema.json";
 import tripDataSchema from "../data/tripDataSchema.json";
 import type { Lang } from "../i18n/store";
+import { tripForAi } from "./privateTripData";
 
 /** Full name for each app UI language, for embedding into an external-chat
  * prompt instruction (the prompt text itself is always written in English,
@@ -58,8 +59,8 @@ export function buildTripParsePrompt(rawText: string, preferences: string, appLa
     "You are an expert travel planner AI. Your task is to parse the user's free text " +
     "into a structured JSON trip schedule. " +
     preferencesFragment +
-    "Generate realistic latitude ('lat') and longitude ('lng') for 'map_coordinates' for each activity. " +
-    "Leave 'price', 'url', 'hasPodcast', 'podcast_brief', 'directions_car' and " +
+    "Generate realistic latitude ('lat') and longitude ('lng') for 'map_coordinates' for each activity, " +
+    "and its 'place_name'. Leave 'price', 'url', 'hasPodcast', 'podcast_brief', 'directions_car' and " +
     "'directions_transit' null/false for now — those are filled in later by an optional, " +
     "opt-in enhancement step, so don't spend effort estimating them here. " +
     languageInstruction(appLang);
@@ -106,6 +107,10 @@ const ENHANCE_OPTION_INSTRUCTIONS: Record<keyof EnhanceOptions, string> = {
     "'driving' otherwise. Leave 'travel_mode' null on the first activity of each day " +
     "— there is no previous stop to travel from. Leave every other field exactly as " +
     "given.",
+  place_names:
+    "Fill 'place_name' for each activity that takes place at one specific, real place, " +
+    "based on its title, description and coordinates. Leave it null for the others, and " +
+    "leave every other field exactly as given.",
   packing:
     "Fill in the packing checklists. For each day, set that day's 'checklist' to what " +
     "a traveller needs for THAT day specifically, based on its activities — walking " +
@@ -121,7 +126,7 @@ const MISSING_COORDINATES_INSTRUCTION =
   "Some activities have 'map_coordinates' set to null (e.g. ones added manually " +
   "by the user without a real location). Fill in 'map_coordinates' with realistic " +
   "latitude ('lat') and longitude ('lng') for those activities based on their title " +
-  "and description. Leave every other field, and any activity that already has " +
+  "and description, and their 'place_name' when they are at one specific, real place. Leave every other field, and any activity that already has " +
   "'map_coordinates' set, exactly as given.";
 
 /** The full prompt to hand an external AI chat app for Stage 2: fill in the
@@ -155,7 +160,7 @@ export function buildTripEnhancePrompt(
 
   return (
     `${system}\n\n` +
-    `Current Itinerary: ${JSON.stringify(trip)}\n\n` +
+    `Current Itinerary: ${JSON.stringify(tripForAi(trip))}\n\n` +
     "Output strict JSON matching this schema, and nothing else — no markdown fences, no commentary: " +
     JSON.stringify(tripDataSchema)
   );
@@ -182,7 +187,7 @@ export function buildAgentTurnPrompt(
     "every day and activity through to 'updated_trip' UNCHANGED unless the user's request " +
     "specifically asks you to add, remove, or modify it. Never drop an activity just because it " +
     "looks incomplete; preserve its id and other fields as-is, including 'price', 'url', " +
-    "'directions_car', 'directions_transit', 'podcast_brief', 'map_url' and 'travel_mode'. " +
+    "'directions_car', 'directions_transit', 'podcast_brief', 'place_name', 'map_url' and 'travel_mode'. " +
     "Copy each day's 'checklist' and the trip-level 'checklist' through unchanged too, " +
     "unless the user asks about what to bring. " +
     `Write 'agent_reply' in ${LANG_NAMES[appLang]} (the app's current UI language, ISO 639-1 ` +
@@ -191,7 +196,7 @@ export function buildAgentTurnPrompt(
     "its words/verbs are in another language), reply in that language instead and update " +
     `'updated_trip.language' to match; otherwise set 'updated_trip.language' to '${appLang}'. ` +
     preferencesFragment +
-    "Always include realistic 'map_coordinates' for new locations, but leave 'price', 'url', " +
+    "Always include realistic 'map_coordinates' and 'place_name' for new locations, but leave 'price', 'url', " +
     "'hasPodcast', 'podcast_brief', 'directions_car' and 'directions_transit' null/false on " +
     "newly added activities — those are filled in later by an optional, opt-in enhancement " +
     "step, so don't spend effort estimating them here. " +
@@ -203,7 +208,7 @@ export function buildAgentTurnPrompt(
 
   return (
     `${instructions}\n\n` +
-    `Current Itinerary: ${JSON.stringify(trip)}\nUser Message: ${userMessage}\n\n` +
+    `Current Itinerary: ${JSON.stringify(tripForAi(trip))}\nUser Message: ${userMessage}\n\n` +
     "Update the itinerary and reply. Output strict JSON matching this schema, and nothing else " +
     `— no markdown fences, no commentary: ${JSON.stringify(agentResponseSchema)}`
   );

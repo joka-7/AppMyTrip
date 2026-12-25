@@ -18,6 +18,7 @@ import {
   sanitizeTrip,
   type CompleteFn,
 } from "./tripAi";
+import { EMPTY_MONEY } from "./tripMoney";
 
 const CFG: AgentConfig = {
   providers: [{ provider: "gemini", model: "gemini-2.5-flash", apiKeys: ["k"] }],
@@ -231,7 +232,7 @@ describe("agentConfigFrom", () => {
     ]);
     expect(cfg.providers).toEqual([
       { provider: "groq", model: "openai/gpt-oss-120b", apiKeys: ["g1", "g2"] },
-      { provider: "anthropic", model: "claude-sonnet-4-5-20250929", apiKeys: ["a"] },
+      { provider: "anthropic", model: "claude-haiku-4-5", apiKeys: ["a"] },
     ]);
   });
 });
@@ -524,5 +525,39 @@ describe("createTripAi().enhanceTrip", () => {
     const trip = tripOf(2);
     expect(await ai.enhanceTrip(trip, {}, CFG)).toBe(trip);
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("place names", () => {
+  it("fills only missing names, and only when asked to", async () => {
+    const trip = tripOf(1, 2);
+    trip.days[0].activities[0] = act("d1a1", { place_name: "Mine, Rome" });
+    const { ai, calls } = fakeAi(() => {
+      const reply = structuredClone(trip);
+      reply.days[0].activities.forEach((a) => (a.place_name = "From the AI, Rome"));
+      return reply;
+    });
+    await ai.enhanceTrip(trip, {}, CFG);
+    expect(calls).toHaveLength(0);
+    const result = await ai.enhanceTrip(trip, { place_names: true }, CFG);
+    expect(result.days[0].activities.map((a) => a.place_name)).toEqual([
+      "Mine, Rome",
+      "From the AI, Rome",
+    ]);
+  });
+});
+
+describe("private spending", () => {
+  it("is never part of a prompt", async () => {
+    const trip = { ...tripOf(1), money: { ...EMPTY_MONEY, budget: 987654 } };
+    const { ai, calls } = fakeAi(() => ({
+      updated_trip: tripOf(1),
+      agent_reply: "ok",
+      ...tripOf(1),
+    }));
+    await ai.agentTurn(trip, "make it nicer", null, CFG);
+    await ai.enhanceTrip(trip, { prices: true }, CFG);
+    expect(calls.length).toBeGreaterThan(1);
+    expect(calls.map((call) => call.prompt).join()).not.toContain("987654");
   });
 });

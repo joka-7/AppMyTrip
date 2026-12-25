@@ -13,7 +13,6 @@ vi.mock("../services/tripsStore", () => ({
   disableEditLink: vi.fn(),
   signInWithGoogle: vi.fn(),
   signOutOfGoogle: vi.fn(),
-  saveTrip: vi.fn(),
   shareTrip: vi.fn(),
   loadSharedTrip: vi.fn(),
 }));
@@ -35,7 +34,7 @@ describe("CloudMenu", () => {
         tripId={null}
         currentStep={1}
         onTripIdChange={vi.fn()}
-        onUpdateTrip={vi.fn()}
+        onSave={vi.fn(async () => "trip-1")}
         {...overrides}
       />,
     );
@@ -200,10 +199,9 @@ describe("CloudMenu", () => {
       callback({ uid: "uid-123", email: "user@example.com", displayName: "User" } as never);
       return () => {};
     });
-    vi.mocked(trips.saveTrip).mockResolvedValue("trip-1");
-    const onTripIdChange = vi.fn();
+    const onSave = vi.fn(async () => "trip-1");
 
-    renderCloudMenu({ currentStep: 2, onTripIdChange });
+    renderCloudMenu({ currentStep: 2, onSave });
 
     await waitFor(() => {
       expect(screen.getByText("User")).toBeInTheDocument();
@@ -220,27 +218,21 @@ describe("CloudMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: /שמירה/ }));
 
     await waitFor(() => {
-      expect(trips.saveTrip).toHaveBeenCalledWith(sampleTrip, {
-        appDesign: DEFAULT_APP_DESIGN,
-        tripId: undefined,
-        stage: "step3",
-      });
+      expect(onSave).toHaveBeenCalledWith({ title: "Trip", stage: "step3" });
     });
-    expect(onTripIdChange).toHaveBeenCalledWith("trip-1");
     await waitFor(() => {
       expect(screen.getByText("הטיול נשמר בחשבונכם.")).toBeInTheDocument();
     });
   });
 
-  it("saves under a custom name and applies it back to the trip being edited", async () => {
+  it("saves under a custom name", async () => {
     vi.mocked(trips.onAuthChange).mockImplementation((callback) => {
       callback({ uid: "uid-123", email: "user@example.com", displayName: "User" } as never);
       return () => {};
     });
-    vi.mocked(trips.saveTrip).mockResolvedValue("trip-1");
-    const onUpdateTrip = vi.fn();
+    const onSave = vi.fn(async () => "trip-1");
 
-    renderCloudMenu({ onUpdateTrip });
+    renderCloudMenu({ onSave });
 
     await waitFor(() => {
       expect(screen.getByText("User")).toBeInTheDocument();
@@ -255,14 +247,8 @@ describe("CloudMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: /שמירה/ }));
 
     await waitFor(() => {
-      expect(trips.saveTrip).toHaveBeenCalledWith(
-        { ...sampleTrip, title: "Rome Family Trip" },
-        { appDesign: DEFAULT_APP_DESIGN, tripId: undefined, stage: "step1" },
-      );
+      expect(onSave).toHaveBeenCalledWith({ title: "Rome Family Trip", stage: "step1" });
     });
-    // The custom name must stick for the trip being edited too, not just the
-    // saved Firestore doc, so it doesn't get silently reverted on next save.
-    expect(onUpdateTrip).toHaveBeenCalledWith({ title: "Rome Family Trip" });
   });
 
   it('saving as "Final app" also publishes the trip, not just labels it', async () => {
@@ -270,10 +256,10 @@ describe("CloudMenu", () => {
       callback({ uid: "uid-123", email: "user@example.com", displayName: "User" } as never);
       return () => {};
     });
-    vi.mocked(trips.saveTrip).mockResolvedValue("trip-1");
     vi.mocked(trips.shareTrip).mockResolvedValue("https://example.com/?shared=trip-1");
 
-    renderCloudMenu({ currentStep: 4 });
+    const onSave = vi.fn(async () => "trip-1");
+    renderCloudMenu({ currentStep: 4, onSave });
 
     await waitFor(() => {
       expect(screen.getByText("User")).toBeInTheDocument();
@@ -286,11 +272,7 @@ describe("CloudMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: /שמירה/ }));
 
     await waitFor(() => {
-      expect(trips.saveTrip).toHaveBeenCalledWith(sampleTrip, {
-        appDesign: DEFAULT_APP_DESIGN,
-        tripId: undefined,
-        stage: "final",
-      });
+      expect(onSave).toHaveBeenCalledWith({ title: "Trip", stage: "final" });
     });
     // "Final app" must actually be shared — not just tagged — so the saved
     // trip really is the finished app when opened, not a look-alike preview.
@@ -338,6 +320,22 @@ describe("CloudMenu", () => {
       value: originalClipboard,
       configurable: true,
     });
+    consoleErrorSpy.mockRestore();
+  });
+
+  it("does not publish when saving first fails, e.g. over a newer version from another device", async () => {
+    vi.mocked(trips.onAuthChange).mockImplementation((callback) => {
+      callback({ uid: "uid-123", email: "user@example.com", displayName: "User" } as never);
+      return () => {};
+    });
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderCloudMenu({ tripId: "trip-1", onSave: vi.fn().mockRejectedValue(new Error("conflict")) });
+
+    fireEvent.click(await screen.findByText("User"));
+    fireEvent.click(screen.getByRole("button", { name: /שיתוף/ }));
+
+    expect(await screen.findByText("שיתוף הטיול נכשל.")).toBeInTheDocument();
+    expect(trips.shareTrip).not.toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
   });
 

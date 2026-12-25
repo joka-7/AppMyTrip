@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import L from "leaflet";
 import MapView from "./MapView";
 import type { Activity } from "../api";
 
@@ -34,15 +35,17 @@ describe("MapView", () => {
     expect(screen.getByText(/אין קואורדינטות להצגה/)).toBeInTheDocument();
   });
 
-  it("links to Google Maps by exact coordinates when focused on a single activity", () => {
+  it("shows each stop's name on the map itself", () => {
+    render(<MapView activities={[activityWithCoords]} />);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Museum");
+  });
+
+  it("links to the focused activity's exact spot when its place name is unknown", () => {
     render(
       <MapView activities={[activityWithCoords]} focusActivityId="a1" onClearFocus={() => {}} />,
     );
-    const link = screen.getByRole("link", { name: "פתיחה ב-Google Maps" });
+    const link = screen.getByRole("link", { name: "פתיחת המיקום ב-Google Maps" });
     const href = link.getAttribute("href")!;
-    // Exact coordinates, not a name-biased search — a place name (even
-    // coordinate-biased) lets Google's text search resolve to a different,
-    // same-named place instead of the activity's real spot.
     expect(new URL(href).searchParams.get("query")).toBe("41.9,12.5");
   });
 
@@ -71,6 +74,19 @@ describe("MapView", () => {
     expect(newActivity.map_coordinates).toEqual(
       expect.objectContaining({ lat: expect.any(Number), lng: expect.any(Number) }),
     );
+  });
+
+  it("keeps the user's map view while a new activity is being named", () => {
+    const { container } = render(
+      <MapView activities={[activityWithCoords]} onAddActivity={vi.fn()} />,
+    );
+    const setView = vi.spyOn(L.Map.prototype, "setView");
+
+    fireEvent.click(container.querySelector(".leaflet-container")!);
+    fireEvent.change(screen.getByPlaceholderText("שם הפעילות"), { target: { value: "Cafe" } });
+
+    expect(setView).not.toHaveBeenCalled();
+    setView.mockRestore();
   });
 
   it("does not offer click-to-add while focused on a single activity", () => {

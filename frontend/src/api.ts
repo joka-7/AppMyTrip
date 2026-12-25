@@ -19,6 +19,13 @@ export interface Activity {
   /** Short historical/contextual brief about the site, narrated in the podcast in addition to `desc`. */
   podcast_brief?: string | null;
   map_coordinates?: { lat: number; lng: number } | null;
+  /**
+   * The place as you'd type it into a map app ("Colosseum, Rome, Italy"). Null
+   * when it isn't one named place, unset when nobody looked yet.
+   */
+  place_name?: string | null;
+  /** The pin was set by a person or found by a place search, not guessed by the AI. */
+  pin_confirmed?: boolean;
   /** Cost of this activity, in the trip's currency. */
   price?: number | null;
   /** Link to the activity's official site or listing. */
@@ -53,6 +60,8 @@ export type TravelMode = "driving" | "walking" | "bicycling" | "transit" | "hiki
 export interface ChecklistItem {
   id: string;
   text: string;
+  /** Name of whoever brings it. Shown to everyone with the trip, but never sent to the AI. */
+  bringer?: string;
 }
 
 export interface TripDay {
@@ -60,6 +69,39 @@ export interface TripDay {
   activities: Activity[];
   /** What's needed for this specific day (boots for a trail day, swimsuit for a beach day). */
   checklist?: ChecklistItem[];
+}
+
+export type ExpenseCategory = Activity["type"] | "shopping" | "other";
+
+export interface Expense {
+  id: string;
+  title: string;
+  /** In `currency`, not necessarily the trip's. */
+  amount: number;
+  currency: string;
+  category: ExpenseCategory;
+  /** The day of the trip it was paid on, by number; null when not tied to one. */
+  dayNum: number | null;
+  /** `Traveler.id` of whoever paid, or null when nobody was named. */
+  paidBy: string | null;
+  /** `Traveler.id`s sharing it equally; empty means everyone. */
+  sharedBy: string[];
+}
+
+export interface Traveler {
+  id: string;
+  name: string;
+}
+
+/** What the trip actually costs. Private: never shared, and never sent to the AI. */
+export interface TripMoney {
+  expenses: Expense[];
+  travelers: Traveler[];
+  budget: number | null;
+  /** How much one unit of another currency is worth in `ratesCurrency`. */
+  rates: Record<string, number>;
+  /** The trip currency the rates were entered for; they mean nothing in another. */
+  ratesCurrency: string | null;
 }
 
 export interface TripData {
@@ -74,6 +116,7 @@ export interface TripData {
   startWeekday?: number | null;
   /** Trip-wide essentials (passport, chargers) — things not tied to one day. */
   checklist?: ChecklistItem[];
+  money?: TripMoney;
 }
 
 /** Which optional, LLM-generated extras Step 2 should fill in. */
@@ -87,6 +130,8 @@ export interface EnhanceOptions {
   packing?: boolean;
   /** Fills each activity's `travel_mode`. */
   travel_mode?: boolean;
+  /** Fills missing `place_name`s; asked for by the map's "find exact locations", not by Step 2. */
+  place_names?: boolean;
 }
 
 export interface ParseResponse {

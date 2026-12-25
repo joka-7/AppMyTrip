@@ -44,6 +44,14 @@ export const fr: Record<TranslationKey, string> = {
   "step1.external.pasteApply": "Utiliser cette réponse",
   "step1.external.invalidReply":
     "Cela ne ressemble pas encore à un voyage valide — vérifiez que vous avez copié toute la réponse (y compris les accolades d'ouverture et de fermeture) et réessayez.",
+  "manualTrip.open": "Créer un voyage à la main, sans IA",
+  "manualTrip.heading": "Nouveau voyage",
+  "manualTrip.title": "Nom du voyage",
+  "manualTrip.titlePlaceholder": "Par exemple : Rome en famille",
+  "manualTrip.startDate": "Date de départ (peut attendre)",
+  "manualTrip.dayCount": "Combien de jours ?",
+  "manualTrip.create": "Créer le voyage",
+  "manualTrip.createReplacing": "Créer un nouveau voyage (remplace l'actuel)",
   "step1.exampleRawText":
     "Salut, nous partons pour Rome après-demain jusqu'à dimanche. Le premier jour, nous atterrissons, allons à l'hôtel près de la place d'Espagne, puis nous explorons le quartier. Le deuxième jour, le Colisée et le Forum, et beaucoup de shopping. Le troisième jour, le Vatican. Il faut aussi trouver où manger.",
 
@@ -221,7 +229,7 @@ export const fr: Record<TranslationKey, string> = {
     "Saisissez la description du voyage pour voir ici un aperçu en direct de l'app.",
   "appFrame.tab.itinerary": "Itinéraire",
   "appFrame.tab.map": "Carte",
-  "appFrame.tab.price": "Tarifs",
+  "appFrame.tab.price": "Budget",
   "appFrame.tab.chat": "Chat IA",
   "appFrame.tab.checklist": "À emporter",
 
@@ -241,6 +249,44 @@ export const fr: Record<TranslationKey, string> = {
   "checklist.suggesting": "Préparation des suggestions…",
   "checklist.suggestFailed": "Impossible d'obtenir des suggestions. Réessayez.",
   "checklist.packed": "{done} sur {total} préparés",
+  "checklist.bringer": "Qui l'apporte ?",
+  "checklist.broughtBy": "Apporté par",
+  "packing.choose": "Liste toute prête",
+  "packing.hint":
+    "Choisissez un type de voyage : les articles manquants s'ajoutent à la liste générale.",
+  "packing.abroad": "À l'étranger",
+  "packing.abroadItems":
+    "Passeport|Assurance voyage|Billets d'avion|Carte bancaire|Adaptateur électrique|Chargeur de téléphone|Batterie externe|Médicaments habituels|Affaires de toilette",
+  "packing.beach": "Plage",
+  "packing.beachItems":
+    "Maillot de bain|Serviette|Crème solaire|Chapeau|Lunettes de soleil|Tongs|Eau|Sac pour vêtements mouillés",
+  "packing.hike": "Randonnée",
+  "packing.hikeItems":
+    "Chaussures de marche|Eau|Chapeau|Crème solaire|En-cas|Trousse de secours|Batterie externe|Carte hors ligne",
+  "packing.winter": "Hiver",
+  "packing.winterItems":
+    "Manteau|Gants|Écharpe|Bonnet|Chaussettes chaudes|Parapluie|Chaussures imperméables|Crème hydratante",
+  "packing.camping": "Camping",
+  "packing.campingItems":
+    "Tente|Sac de couchage|Matelas de sol|Lampe torche|Réchaud|Couverts et assiettes|Eau|Anti-moustiques",
+  "packing.kids": "Avec enfants",
+  "packing.kidsItems":
+    "Vêtements de rechange|Lingettes|En-cas|Gourde|Jeux de voyage|Médicaments pour enfants|Chapeau|Crème solaire",
+  "view.heading": "Mon affichage",
+  "view.hint": "Enregistré uniquement sur cet appareil. Le voyage ne change pas pour les autres.",
+  "view.moveEarlier": "Avancer {name}",
+  "view.moveLater": "Reculer {name}",
+  "view.opensOn": "S'ouvre sur",
+  "view.reset": "Revenir à l'affichage habituel",
+  "shareUpdate.outdated": "Le lien partagé montre une ancienne version.",
+  "shareUpdate.update": "Mettre à jour le lien",
+  "shareUpdate.updating": "Mise à jour…",
+  "shareUpdate.failed": "Le lien n'a pas été mis à jour. Réessayez.",
+  "shareUpdate.editedTitle": "Quelqu'un a modifié le voyage partagé",
+  "shareUpdate.editedMessage":
+    "Une personne ayant le lien de modification y a enregistré des changements. La mise à jour les remplacera par votre version.",
+  "shareUpdate.openShared": "Voir la version partagée",
+  "shareUpdate.replace": "Remplacer par la mienne",
 
   // Travel modes
   "travelMode.driving": "En voiture",
@@ -274,6 +320,17 @@ export const fr: Record<TranslationKey, string> = {
   "itinerary.waze": "Waze",
   "itinerary.editAria": "Modifier l'activité",
   "itinerary.deleteAria": "Supprimer l'activité",
+  "itinerary.arrangeAria": "Réorganiser l'activité",
+  "itinerary.moveUpAria": "Monter",
+  "itinerary.moveDownAria": "Descendre",
+  "itinerary.moveToDay": "Déplacer vers un autre jour…",
+  "undo.activityDeleted": "Supprimé : {name}",
+  "undo.activityMoved": "Déplacé vers un autre jour : {name}",
+  "undo.dayDeleted": "Jour {name} supprimé",
+  "undo.checklistItemDeleted": "Retiré de la liste : {name}",
+  "undo.expenseDeleted": "Dépense supprimée : {name}",
+  "undo.action": "Annuler l'action",
+  "undo.dismissAria": "Fermer le message",
   "itinerary.editPriceAria": "Modifier le prix",
 
   // Activity type labels
@@ -283,6 +340,11 @@ export const fr: Record<TranslationKey, string> = {
   "activityType.transport": "Transport",
 
   // Location picker
+  "placeSearch.label": "Chercher un lieu, ex. Colisée Rome",
+  "placeSearch.search": "Rechercher",
+  "placeSearch.searching": "Recherche…",
+  "placeSearch.empty": "Lieu introuvable. Essayez d'ajouter la ville.",
+  "placeSearch.failed": "La recherche est indisponible. Vous pouvez choisir un point sur la carte.",
   "locationPicker.set":
     "Cliquez sur la carte pour changer l'emplacement, ou faites glisser le marqueur",
   "locationPicker.unset":
@@ -292,15 +354,78 @@ export const fr: Record<TranslationKey, string> = {
   // Map view
   "map.noCoords": "Aucune coordonnée à afficher sur la carte pour ce jour.",
   "map.backToFullDay": "Retour à la carte complète du jour",
-  "map.openInGoogleMaps": "Ouvrir dans Google Maps",
-  "map.openInWaze": "Naviguer dans Waze",
   "map.clickToAdd": "Cliquez sur la carte pour ajouter une nouvelle activité à cet emplacement",
+  "navigation.go": "Y aller",
+  "navigation.goAria": "Aller à {title} avec Google Maps",
+  "navigation.fromPrevious": "{mode} depuis l'étape précédente",
+  "map.routeNote":
+    "La ligne pointillée montre seulement l'ordre des étapes. Pour l'itinéraire réel, touchez une étape puis « Y aller ».",
+  "map.noTripCoords": "Aucun lieu à afficher sur la carte du voyage.",
+  "map.scopeDay": "Ce jour",
+  "map.scopeTrip": "Tout le voyage",
+  "map.openDayAria": "Ouvrir la carte du jour {num}",
+  "map.overviewNote":
+    "Le numéro et la couleur indiquent le jour de chaque étape. Zoomez pour voir plus de noms.",
+  "map.whereAmI": "Où suis-je ?",
+  "map.locating": "Localisation…",
+  "map.stopLocation": "Ne plus afficher ma position",
+  "map.nearby": "Au plus près de moi, à vol d'oiseau",
+  "map.locationDenied":
+    "L'accès à la position est désactivé. Vous pouvez l'autoriser dans les réglages du navigateur ou du téléphone.",
+  "map.locationUnavailable":
+    "Position introuvable. Vérifiez que la localisation est activée et réessayez.",
+  "locate.pending": "{count} lieux de cette journée sont des estimations et peuvent être inexacts.",
+  "locate.start": "Trouver les lieux exacts",
+  "locate.searching": "Recherche du lieu {done} sur {total}…",
+  "locate.found": "{count} lieux mis à jour.",
+  "locate.notFound": "Introuvables : {names}. Vous pouvez les chercher en modifiant l'activité.",
+  "locate.interrupted": "La recherche s'est interrompue. Vous pouvez réessayer.",
+  "locate.undo": "Annuler",
+  "locate.close": "Fermer",
 
   // Price summary
   "price.empty":
     "Aucun prix saisi pour le moment. Vous pouvez ajouter un prix à chaque activité depuis l'itinéraire.",
   "price.byCategory": "Répartition par catégorie",
   "price.total": "Total du voyage",
+
+  "money.shopping": "Achats",
+  "money.other": "Autre",
+  "money.addExpense": "Ajouter une dépense",
+  "money.amount": "Montant",
+  "money.currency": "Devise",
+  "money.title": "Pour quoi ?",
+  "money.titlePlaceholder": "ex. une glace",
+  "money.category": "Catégorie",
+  "money.day": "Jour",
+  "money.noDay": "Sans jour précis",
+  "money.paidBy": "Qui a payé ?",
+  "money.noPayer": "Non précisé",
+  "money.paidByName": "Payé par {name}",
+  "money.sharedBy": "Qui la partage ?",
+  "money.spent": "Dépensé",
+  "money.planned": "Prévu",
+  "money.left": "Reste",
+  "money.over": "Dépassement",
+  "money.budget": "Budget du voyage",
+  "money.uncounted": "Les dépenses en {currencies} ne sont pas comptées sans taux de change.",
+  "money.rates": "Taux de change",
+  "money.ratesHint": "Le taux que vous saisissez. Fonctionne aussi hors ligne.",
+  "money.rateAria": "Taux {from} vers {to}",
+  "money.travelers": "Qui participe au voyage ?",
+  "money.travelersHint": "Ajoutez des noms pour partager les dépenses et voir qui doit quoi.",
+  "money.travelerName": "Nom",
+  "money.removeTraveler": "Retirer {name}",
+  "money.expenses": "Dépenses",
+  "money.editExpense": "Modifier la dépense : {name}",
+  "money.deleteExpense": "Supprimer la dépense : {name}",
+  "money.settleUp": "Remboursements",
+  "money.settled": "Tout est réglé, personne ne doit rien.",
+  "money.paysTo": "paie",
+  "money.noPayerNote": "Les dépenses sans payeur ne sont pas incluses ici.",
+  "money.private":
+    "Les dépenses sont privées : elles ne figurent pas dans les liens de partage et ne sont pas envoyées à l'IA.",
+  "money.plannedPrices": "Prix prévus",
 
   // Podcast player
   "podcast.listeningNow": "Écoute en cours...",
@@ -350,6 +475,31 @@ export const fr: Record<TranslationKey, string> = {
     "Votre navigateur a bloqué la fenêtre de connexion Google. Autorisez les fenêtres pop-up pour ce site et réessayez.",
   "cloud.signInNetworkFailed":
     "Un problème réseau a empêché la connexion. Vérifiez votre connexion internet et réessayez.",
+  "saving.local": "Enregistré sur cet appareil seulement",
+  "saving.pending": "Modifications pas encore enregistrées",
+  "saving.saving": "Enregistrement…",
+  "saving.saved": "Enregistré dans Drive",
+  "saving.signedOut": "Non enregistré. Reconnectez-vous à Google",
+  "saving.failed": "Non enregistré dans Drive",
+  "saving.conflict": "Non enregistré : il existe une autre version",
+  "saving.resolve": "Que garder ?",
+  "conflict.changedTitle": "Ce voyage a changé ailleurs",
+  "conflict.changedMessage":
+    "Votre Drive contient une autre version de ce voyage, sans doute depuis un autre appareil. Vous pouvez la charger, ce qui supprime vos modifications faites ici, ou enregistrer ce qui est ici comme un voyage séparé.",
+  "conflict.deletedTitle": "Ce voyage a été supprimé ailleurs",
+  "conflict.deletedMessage":
+    "Le voyage n'est plus dans votre Drive. Ce que vous voyez est toujours là, et vous pouvez l'enregistrer comme un nouveau voyage.",
+  "conflict.load": "Charger la version de Drive",
+  "conflict.saveCopy": "Enregistrer une copie de ce qui est ici",
+  "conflict.saveAgain": "Enregistrer comme nouveau voyage",
+  "conflict.later": "Plus tard",
+  "conflict.copyTitle": "{title} (copie)",
+  "conflict.failed": "Échec. Vérifiez votre connexion et réessayez.",
+  "replace.title": "Remplacer le voyage à l'écran ?",
+  "replace.message":
+    "Il contient des modifications non enregistrées dans Drive, qui seront perdues.",
+  "replace.confirm": "Remplacer sans enregistrer",
+  "replace.keep": "Rester sur ce voyage",
   "cloud.saved": "Le voyage a été enregistré sur votre compte.",
   "cloud.saveFailed": "L'enregistrement du voyage a échoué.",
   "cloud.shareBeforeSave": "Enregistrez le voyage avant de le partager.",
@@ -468,6 +618,8 @@ export const fr: Record<TranslationKey, string> = {
   // App-level notices & agent messages
   "notice.rateLimitedDemo":
     "Le fournisseur d'IA limite les requêtes en ce moment — réessayez dans une minute. En attendant, un voyage d'exemple a été chargé.",
+  "notice.noKeyDemo":
+    "Aucune clé IA valide : un voyage d'exemple a été chargé. Ajoutez une clé dans les réglages pour analyser le vôtre.",
   "notice.unreachableDemo":
     "Impossible de joindre le fournisseur d'IA — un voyage d'exemple a été chargé.",
   "notice.enhanceFailed":
@@ -480,6 +632,8 @@ export const fr: Record<TranslationKey, string> = {
   "agent.demo":
     "J'ai chargé un voyage d'exemple pour vous montrer comment l'app fonctionne. Pour analyser un vrai texte, configurez votre propre clé API Gemini (bouton « Configurer la clé API » ci-dessus) — ou continuez à éditer manuellement.",
   "agent.loaded": "Le voyage a été chargé. Vous pouvez continuer à éditer.",
+  "agent.manual":
+    "Votre voyage est prêt. Ajoutez des activités à chaque jour dans l'itinéraire, ou demandez-moi de le faire.",
   "agent.imported": "Le voyage a été importé depuis un fichier. Vous pouvez continuer à éditer.",
   "agent.sharedIntro":
     "Envoyez un message pour modifier l'itinéraire — les modifications restent uniquement dans votre navigateur.",

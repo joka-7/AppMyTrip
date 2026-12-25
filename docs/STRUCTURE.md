@@ -8,6 +8,9 @@ to refresh it, and never edit between the markers by hand.
 ```text
 AppMyTrip/
 ├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── bug.yml
+│   │   └── feature.yml
 │   ├── workflows/
 │   │   ├── android.yml
 │   │   ├── ci.yml
@@ -120,11 +123,18 @@ AppMyTrip/
 │   ├── e2e/                                      # Playwright end-to-end tests (real browser, AI provider mocked)
 │   │   ├── a11y.spec.ts
 │   │   ├── builder-flow.spec.ts
+│   │   ├── gear-and-view.spec.ts
+│   │   ├── manual-trip.spec.ts
 │   │   ├── mixed-day.spec.ts
 │   │   ├── mobile-layout.spec.ts
 │   │   ├── mockAi.ts
+│   │   ├── mockDrive.ts
+│   │   ├── money.spec.ts
+│   │   ├── place-names.spec.ts
 │   │   ├── privacy.spec.ts
-│   │   └── screenshots.spec.ts
+│   │   ├── screenshots.spec.ts
+│   │   ├── trip-map.spec.ts
+│   │   └── trip-sync.spec.ts
 │   ├── firestore-tests/                          # Firestore.rules tests against the Firestore emulator (own package; CI job…
 │   │   ├── firebase.json
 │   │   ├── package-lock.json
@@ -159,13 +169,18 @@ AppMyTrip/
 │   │   │   ├── ChatPanel.tsx
 │   │   │   ├── ChecklistPanel.test.tsx
 │   │   │   ├── ChecklistPanel.tsx
+│   │   │   ├── ChoiceDialog.test.tsx
+│   │   │   ├── ChoiceDialog.tsx
 │   │   │   ├── CloudMenu.test.tsx
 │   │   │   ├── CloudMenu.tsx
 │   │   │   ├── ErrorBoundary.test.tsx
 │   │   │   ├── ErrorBoundary.tsx
+│   │   │   ├── ExpenseForm.test.tsx
+│   │   │   ├── ExpenseForm.tsx
 │   │   │   ├── ExternalChatLinks.tsx
 │   │   │   ├── FileActions.test.tsx
 │   │   │   ├── FileActions.tsx
+│   │   │   ├── FitBounds.tsx
 │   │   │   ├── GithubIcon.tsx
 │   │   │   ├── InstallAppButton.tsx
 │   │   │   ├── ItineraryList.test.tsx
@@ -175,23 +190,43 @@ AppMyTrip/
 │   │   │   ├── LanguageSwitcher.tsx
 │   │   │   ├── LinkDisplay.test.tsx
 │   │   │   ├── LinkDisplay.tsx
+│   │   │   ├── LocatePins.test.tsx
+│   │   │   ├── LocatePins.tsx
 │   │   │   ├── LocationPicker.tsx
+│   │   │   ├── ManualTripForm.tsx
+│   │   │   ├── MapTab.test.tsx
+│   │   │   ├── MapTab.tsx
 │   │   │   ├── MapView.test.tsx
 │   │   │   ├── MapView.tsx
+│   │   │   ├── MoneyPanel.test.tsx
+│   │   │   ├── MoneyPanel.tsx
+│   │   │   ├── MoneySettings.tsx
+│   │   │   ├── MyLocationLayer.tsx
 │   │   │   ├── MyTripsButton.test.tsx
 │   │   │   ├── MyTripsButton.tsx
+│   │   │   ├── NavigationLinks.test.tsx
+│   │   │   ├── NavigationLinks.tsx
 │   │   │   ├── PhonePreview.tsx
+│   │   │   ├── PlaceSearch.test.tsx
+│   │   │   ├── PlaceSearch.tsx
 │   │   │   ├── PodcastPlayer.tsx
 │   │   │   ├── PriceSummary.test.tsx
 │   │   │   ├── PriceSummary.tsx
 │   │   │   ├── ProgressBar.test.tsx
 │   │   │   ├── ProgressBar.tsx
+│   │   │   ├── SaveStatusBadge.test.tsx
+│   │   │   ├── SaveStatusBadge.tsx
 │   │   │   ├── SettingsMenu.test.tsx
 │   │   │   ├── SettingsMenu.tsx
+│   │   │   ├── ShareUpdateNotice.test.tsx
+│   │   │   ├── ShareUpdateNotice.tsx
 │   │   │   ├── SharedAppPage.test.tsx
 │   │   │   ├── SharedAppPage.tsx
 │   │   │   ├── ThemeSelector.test.tsx
-│   │   │   └── ThemeSelector.tsx
+│   │   │   ├── ThemeSelector.tsx
+│   │   │   ├── TripOverviewMap.tsx
+│   │   │   ├── ViewPreferencesPanel.test.tsx
+│   │   │   └── ViewPreferencesPanel.tsx
 │   │   ├── data/
 │   │   │   ├── agentDayIntentSchema.json
 │   │   │   ├── agentResponseSchema.json
@@ -208,13 +243,17 @@ AppMyTrip/
 │   │   │   ├── useDismissable.ts
 │   │   │   ├── useInstallPrompt.test.ts
 │   │   │   ├── useInstallPrompt.ts
+│   │   │   ├── useMyLocation.test.ts
+│   │   │   ├── useMyLocation.ts
 │   │   │   ├── usePodcastPlayer.test.ts
 │   │   │   ├── usePodcastPlayer.ts
 │   │   │   ├── useRotatingHint.ts
 │   │   │   ├── useTripBranding.test.ts
 │   │   │   ├── useTripBranding.ts
 │   │   │   ├── useTripEditing.test.ts
-│   │   │   └── useTripEditing.ts
+│   │   │   ├── useTripEditing.ts
+│   │   │   ├── useTripSaving.test.ts
+│   │   │   └── useTripSaving.ts
 │   │   ├── i18n/                                 # UI language store + he/en/fr dictionaries
 │   │   │   ├── translations/
 │   │   │   │   ├── en.ts
@@ -229,6 +268,7 @@ AppMyTrip/
 │   │   │   ├── apiKey.ts
 │   │   │   ├── appDesign.test.ts
 │   │   │   ├── appDesign.ts
+│   │   │   ├── dayColors.ts
 │   │   │   ├── draftStore.test.ts
 │   │   │   ├── draftStore.ts
 │   │   │   ├── driveClient.ts
@@ -250,13 +290,27 @@ AppMyTrip/
 │   │   │   ├── icsExport.ts
 │   │   │   ├── id.ts
 │   │   │   ├── language.ts
+│   │   │   ├── manualTrip.test.ts
+│   │   │   ├── manualTrip.ts
+│   │   │   ├── mapLabels.test.ts
+│   │   │   ├── mapLabels.ts
 │   │   │   ├── mapLinks.test.ts
 │   │   │   ├── mapLinks.ts
 │   │   │   ├── nativeGoogleAuth.test.ts
 │   │   │   ├── nativeGoogleAuth.ts
+│   │   │   ├── nearby.test.ts
+│   │   │   ├── nearby.ts
 │   │   │   ├── normalizeTrip.test.ts
 │   │   │   ├── normalizeTrip.ts
+│   │   │   ├── packingTemplates.test.ts
+│   │   │   ├── packingTemplates.ts
 │   │   │   ├── pdfExport.ts
+│   │   │   ├── placePins.test.ts
+│   │   │   ├── placePins.ts
+│   │   │   ├── placeSearch.test.ts
+│   │   │   ├── placeSearch.ts
+│   │   │   ├── privateTripData.test.ts
+│   │   │   ├── privateTripData.ts
 │   │   │   ├── safeUrl.test.ts
 │   │   │   ├── safeUrl.ts
 │   │   │   ├── sequenceLabel.test.ts
@@ -275,8 +329,12 @@ AppMyTrip/
 │   │   │   ├── tripEnhance.ts
 │   │   │   ├── tripFile.test.ts
 │   │   │   ├── tripFile.ts
+│   │   │   ├── tripMoney.test.ts
+│   │   │   ├── tripMoney.ts
 │   │   │   ├── tripsStore.test.ts
-│   │   │   └── tripsStore.ts
+│   │   │   ├── tripsStore.ts
+│   │   │   ├── viewPreferences.test.ts
+│   │   │   └── viewPreferences.ts
 │   │   ├── test/
 │   │   │   └── setup.ts
 │   │   ├── App.editLink.test.tsx

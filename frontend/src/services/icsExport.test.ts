@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   buildIcsCalendar,
+  currentTripDayNum,
   exportTripToIcs,
   parseActivityStartTime,
   parseTripStartDate,
@@ -56,6 +57,21 @@ describe("icsExport", () => {
     expect(parseTripStartDate("20/07/2026")?.getDate()).toBe(20);
     expect(parseTripStartDate("20-22 July 2026")?.getMonth()).toBe(6);
     expect(parseTripStartDate("Mon - Wed")).toBeNull();
+  });
+
+  it.each([
+    ["first day", new Date(2026, 11, 20, 0, 1), 1],
+    ["last day", new Date(2026, 11, 21, 23, 59), 2],
+    ["day before", new Date(2026, 11, 19), null],
+    ["day after", new Date(2026, 11, 22), null],
+  ])("finds the trip day for today: %s", (_name, today, expected) => {
+    const trip = {
+      title: "",
+      dates: "20/12/2026 - 21/12/2026",
+      days: [1, 2].map((dayNum) => ({ dayNum, activities: [] })),
+    };
+    expect(currentTripDayNum(trip, today)).toBe(expected);
+    expect(currentTripDayNum({ ...trip, dates: "Mon - Tue" }, today)).toBeNull();
   });
 
   it("parses leading HH:MM activity times", () => {

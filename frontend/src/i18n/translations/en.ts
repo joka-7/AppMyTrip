@@ -45,6 +45,14 @@ export const en: Record<TranslationKey, string> = {
   "step1.external.pasteApply": "Use this reply",
   "step1.external.invalidReply":
     "That doesn't look like a valid trip yet — check that you copied the whole reply (including the opening and closing braces) and try again.",
+  "manualTrip.open": "Build a trip by hand, without AI",
+  "manualTrip.heading": "New trip",
+  "manualTrip.title": "Trip name",
+  "manualTrip.titlePlaceholder": "For example: Rome with the family",
+  "manualTrip.startDate": "Start date (you can add it later)",
+  "manualTrip.dayCount": "How many days?",
+  "manualTrip.create": "Create the trip",
+  "manualTrip.createReplacing": "Create a new trip (replaces the current one)",
   "step1.exampleRawText":
     "Hi, we're flying to Rome the day after tomorrow until Sunday. On the first day we land, head to the hotel near the Spanish Steps and then explore the area. On the second day the Colosseum and the Forum, and lots of shopping. On the third day the Vatican. We also need to find places to eat.",
 
@@ -217,7 +225,7 @@ export const en: Record<TranslationKey, string> = {
   "appFrame.emptyState": "Enter the trip description to see a live preview of the app here.",
   "appFrame.tab.itinerary": "Itinerary",
   "appFrame.tab.map": "Map",
-  "appFrame.tab.price": "Pricing",
+  "appFrame.tab.price": "Money",
   "appFrame.tab.chat": "AI Chat",
   "appFrame.tab.checklist": "What to bring",
 
@@ -236,6 +244,44 @@ export const en: Record<TranslationKey, string> = {
   "checklist.suggesting": "Preparing suggestions…",
   "checklist.suggestFailed": "Couldn't fetch suggestions. Please try again.",
   "checklist.packed": "{done} of {total} packed",
+  "checklist.bringer": "Who brings it?",
+  "checklist.broughtBy": "Brought by",
+  "packing.choose": "Ready-made list",
+  "packing.hint":
+    "Pick a kind of trip and the items you're missing are added to the trip-wide list.",
+  "packing.abroad": "Abroad",
+  "packing.abroadItems":
+    "Passport|Travel insurance|Flight tickets|Credit card|Power adapter|Phone charger|Power bank|Regular medication|Toiletries",
+  "packing.beach": "Beach",
+  "packing.beachItems":
+    "Swimsuit|Towel|Sunscreen|Hat|Sunglasses|Flip-flops|Water|Bag for wet clothes",
+  "packing.hike": "Hiking",
+  "packing.hikeItems":
+    "Hiking shoes|Water|Hat|Sunscreen|Snacks|First-aid kit|Power bank|Offline map",
+  "packing.winter": "Winter",
+  "packing.winterItems":
+    "Coat|Gloves|Scarf|Warm hat|Warm socks|Umbrella|Waterproof shoes|Moisturiser",
+  "packing.camping": "Camping",
+  "packing.campingItems":
+    "Tent|Sleeping bag|Sleeping mat|Torch|Camping stove|Cutlery and plates|Water|Insect repellent",
+  "packing.kids": "With kids",
+  "packing.kidsItems":
+    "Change of clothes|Wet wipes|Snacks|Water bottle|Travel games|Children's medication|Hat|Sunscreen",
+  "view.heading": "My view",
+  "view.hint": "Saved on this device only. It doesn't change the trip for anyone else.",
+  "view.moveEarlier": "Move {name} earlier",
+  "view.moveLater": "Move {name} later",
+  "view.opensOn": "Opens on",
+  "view.reset": "Back to the standard view",
+  "shareUpdate.outdated": "The link you shared shows an older version.",
+  "shareUpdate.update": "Update link",
+  "shareUpdate.updating": "Updating…",
+  "shareUpdate.failed": "The link wasn't updated. Try again.",
+  "shareUpdate.editedTitle": "Someone changed the shared trip",
+  "shareUpdate.editedMessage":
+    "A person with the edit link saved changes to it. Updating the link will replace them with your version.",
+  "shareUpdate.openShared": "View the shared version",
+  "shareUpdate.replace": "Replace with mine",
 
   // Travel modes
   "travelMode.driving": "Driving",
@@ -268,6 +314,17 @@ export const en: Record<TranslationKey, string> = {
   "itinerary.waze": "Waze",
   "itinerary.editAria": "Edit activity",
   "itinerary.deleteAria": "Delete activity",
+  "itinerary.arrangeAria": "Rearrange activity",
+  "itinerary.moveUpAria": "Move up",
+  "itinerary.moveDownAria": "Move down",
+  "itinerary.moveToDay": "Move to another day…",
+  "undo.activityDeleted": "Deleted: {name}",
+  "undo.activityMoved": "Moved to another day: {name}",
+  "undo.dayDeleted": "Day {name} deleted",
+  "undo.checklistItemDeleted": "Removed from the list: {name}",
+  "undo.expenseDeleted": "Expense deleted: {name}",
+  "undo.action": "Undo",
+  "undo.dismissAria": "Dismiss message",
   "itinerary.editPriceAria": "Edit price",
 
   // Activity type labels
@@ -277,6 +334,11 @@ export const en: Record<TranslationKey, string> = {
   "activityType.transport": "Transport",
 
   // Location picker
+  "placeSearch.label": "Find a place, e.g. Colosseum Rome",
+  "placeSearch.search": "Search",
+  "placeSearch.searching": "Searching…",
+  "placeSearch.empty": "No such place found. Try adding the city.",
+  "placeSearch.failed": "Search isn't available right now. You can pick a spot on the map.",
   "locationPicker.set": "Click the map to change the location, or drag the marker",
   "locationPicker.unset":
     "Click the map to pick an exact location, or leave empty for automatic lookup",
@@ -285,14 +347,75 @@ export const en: Record<TranslationKey, string> = {
   // Map view
   "map.noCoords": "No coordinates to show on the map for this day.",
   "map.backToFullDay": "Back to the full day map",
-  "map.openInGoogleMaps": "Open in Google Maps",
-  "map.openInWaze": "Navigate in Waze",
   "map.clickToAdd": "Click the map to add a new activity at this location",
+  "navigation.go": "Navigate",
+  "navigation.goAria": "Navigate to {title} in Google Maps",
+  "navigation.fromPrevious": "{mode} from the previous stop",
+  "map.routeNote":
+    "The dashed line only shows the order of the stops. For the actual route, tap a stop and then “Navigate”.",
+  "map.noTripCoords": "No places to show on the trip map yet.",
+  "map.scopeDay": "This day",
+  "map.scopeTrip": "Whole trip",
+  "map.openDayAria": "Open the map of day {num}",
+  "map.overviewNote": "The number and colour show each stop's day. Zoom in to see more names.",
+  "map.whereAmI": "Where am I?",
+  "map.locating": "Locating…",
+  "map.stopLocation": "Stop showing my location",
+  "map.nearby": "Closest to me, in a straight line",
+  "map.locationDenied":
+    "Location access is off. You can allow it in your browser or phone settings.",
+  "map.locationUnavailable":
+    "We couldn't find your location. Check that location is on and try again.",
+  "locate.pending": "{count} locations on this day are estimates and may be off.",
+  "locate.start": "Find exact locations",
+  "locate.searching": "Looking up location {done} of {total}…",
+  "locate.found": "{count} locations updated.",
+  "locate.notFound": "Not found: {names}. You can search for them by editing the activity.",
+  "locate.interrupted": "The search stopped partway. You can try again.",
+  "locate.undo": "Undo",
+  "locate.close": "Close",
 
   // Price summary
   "price.empty": "No prices entered yet. You can add a price to each activity from the itinerary.",
   "price.byCategory": "Breakdown by category",
   "price.total": "Trip total",
+
+  "money.shopping": "Shopping",
+  "money.other": "Other",
+  "money.addExpense": "Add expense",
+  "money.amount": "Amount",
+  "money.currency": "Currency",
+  "money.title": "What for?",
+  "money.titlePlaceholder": "e.g. ice cream",
+  "money.category": "Category",
+  "money.day": "Day",
+  "money.noDay": "No specific day",
+  "money.paidBy": "Who paid?",
+  "money.noPayer": "Not specified",
+  "money.paidByName": "Paid by {name}",
+  "money.sharedBy": "Who shares it?",
+  "money.spent": "Spent",
+  "money.planned": "Planned",
+  "money.left": "Left",
+  "money.over": "Over budget",
+  "money.budget": "Trip budget",
+  "money.uncounted": "Expenses in {currencies} aren't counted until you enter a rate.",
+  "money.rates": "Exchange rates",
+  "money.ratesHint": "The rate you enter. Works offline too.",
+  "money.rateAria": "{from} to {to} rate",
+  "money.travelers": "Who's on the trip?",
+  "money.travelersHint": "Add names to split expenses and see who owes whom.",
+  "money.travelerName": "Name",
+  "money.removeTraveler": "Remove {name}",
+  "money.expenses": "Expenses",
+  "money.editExpense": "Edit expense: {name}",
+  "money.deleteExpense": "Delete expense: {name}",
+  "money.settleUp": "Settling up",
+  "money.settled": "All settled, nobody owes anything.",
+  "money.paysTo": "pays",
+  "money.noPayerNote": "Expenses without a payer aren't included here.",
+  "money.private": "Expenses are private: they aren't in share links or sent to the AI.",
+  "money.plannedPrices": "Planned prices",
 
   // Podcast player
   "podcast.listeningNow": "Now listening...",
@@ -340,6 +463,30 @@ export const en: Record<TranslationKey, string> = {
     "Your browser blocked the Google sign-in popup. Allow popups for this site and try again.",
   "cloud.signInNetworkFailed":
     "A network problem prevented sign-in. Check your connection and try again.",
+  "saving.local": "Saved on this device only",
+  "saving.pending": "Changes not saved yet",
+  "saving.saving": "Saving…",
+  "saving.saved": "Saved to Drive",
+  "saving.signedOut": "Not saved. Sign in to Google again",
+  "saving.failed": "Not saved to Drive",
+  "saving.conflict": "Not saved: there is another version",
+  "saving.resolve": "What to keep?",
+  "conflict.changedTitle": "This trip changed somewhere else",
+  "conflict.changedMessage":
+    "Your Drive has a different version of this trip, probably from another device. You can load it, which discards the changes you made here, or save what is here as a separate trip.",
+  "conflict.deletedTitle": "This trip was deleted somewhere else",
+  "conflict.deletedMessage":
+    "The trip is no longer in your Drive. What you see is still here, and you can save it again as a new trip.",
+  "conflict.load": "Load the version from Drive",
+  "conflict.saveCopy": "Save what is here as a copy",
+  "conflict.saveAgain": "Save as a new trip",
+  "conflict.later": "Later",
+  "conflict.copyTitle": "{title} (copy)",
+  "conflict.failed": "That did not work. Check your connection and try again.",
+  "replace.title": "Replace the trip on screen?",
+  "replace.message": "It has changes that were not saved to Drive, and they will be lost.",
+  "replace.confirm": "Replace without saving",
+  "replace.keep": "Stay on this trip",
   "cloud.saved": "The trip was saved to your account.",
   "cloud.saveFailed": "Saving the trip failed.",
   "cloud.shareBeforeSave": "Save the trip before sharing it.",
@@ -454,6 +601,8 @@ export const en: Record<TranslationKey, string> = {
   // App-level notices & agent messages
   "notice.rateLimitedDemo":
     "The AI provider is rate-limiting requests right now — try again in a minute. In the meantime, a sample trip was loaded.",
+  "notice.noKeyDemo":
+    "There's no working AI key, so a sample trip was loaded. Add a key in the settings to analyze your own trip.",
   "notice.unreachableDemo": "We couldn't reach the AI provider — a sample trip was loaded.",
   "notice.enhanceFailed":
     "Adding the extra details failed — continuing with the current itinerary.",
@@ -464,6 +613,8 @@ export const en: Record<TranslationKey, string> = {
   "agent.demo":
     "I loaded a sample trip so you can see how the app works. To parse real text, set your own Gemini API key (the 'Set API key' button above) — or keep editing manually.",
   "agent.loaded": "The trip was loaded. You can keep editing.",
+  "agent.manual":
+    "Your trip is ready. Add activities to each day in the itinerary, or ask me to add them.",
   "agent.imported": "The trip was imported from a file. You can keep editing.",
   "agent.sharedIntro":
     "Send a message to change the itinerary — changes here stay only in your browser.",

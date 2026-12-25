@@ -211,13 +211,14 @@ describe("ItineraryList navigation links", () => {
     expect(new URL(walk.getAttribute("href")!).searchParams.get("travelmode")).toBe("walking");
   });
 
-  it("shows Waze only for a genuine driving leg", () => {
+  it("offers Waze unless the leg is known not to be driven", () => {
     renderNav(near);
     const waze = screen.getAllByRole("link", { name: /Waze/ });
-    // Only the ~55km drive to the Castle. Not the 400m walk to the Museum, and
-    // not the day's first stop — that has no leg into it at all, so there is no
-    // journey to navigate and offering Waze there was just noise.
-    expect(waze.map((link) => link.getAttribute("aria-label"))).toEqual(["ניווט ל-Castle ב-Waze"]);
+    // The day's first stop and the ~55km drive to the Castle, not the 400m walk.
+    expect(waze.map((link) => link.getAttribute("aria-label"))).toEqual([
+      "ניווט ל-Hotel ב-Waze",
+      "ניווט ל-Castle ב-Waze",
+    ]);
     expect(waze[0].getAttribute("href")).toContain("waze.com");
   });
 
@@ -231,7 +232,7 @@ describe("ItineraryList navigation links", () => {
     // A short link overrides the Maps link but can't repair the pin, so Waze and
     // directions would still lead somewhere wrong.
     renderNav([near[0], { ...near[2], map_url: "https://maps.app.goo.gl/aBcDeF" }]);
-    expect(screen.queryByRole("link", { name: /Waze/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /ניווט ל-Castle/ })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/הוראות הגעה מהעצירה הקודמת/)).not.toBeInTheDocument();
     // The pasted link itself is still offered — that one is trustworthy.
     expect(screen.getAllByLabelText("פתיחת המיקום ב-Google Maps")[1]).toHaveAttribute(
@@ -337,5 +338,29 @@ describe("ItineraryList map link editing", () => {
       "a1",
       expect.objectContaining({ travel_mode: "bicycling" }),
     );
+  });
+
+  it("moves an activity up, down and to another day from its arrange row", () => {
+    const onMove = vi.fn();
+    render(
+      <ItineraryList
+        activities={activities}
+        themeClass=""
+        playingPodcast={null}
+        onPlayPodcast={vi.fn()}
+        onUpdateActivity={vi.fn()}
+        arrange={{ dayNums: [1, 2, 3], dayIndex: 1, onMove }}
+      />,
+    );
+
+    fireEvent.click(screen.getAllByRole("button", { name: "סידור הפעילות" })[0]);
+    expect(screen.getByRole("button", { name: "הזזה למעלה" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "הזזה למטה" }));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "2" } });
+
+    expect(onMove.mock.calls).toEqual([
+      ["a1", 1, 1],
+      ["a1", 2],
+    ]);
   });
 });

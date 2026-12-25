@@ -1,10 +1,12 @@
 import { useState } from "react";
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Bed,
   Landmark,
   Link as LinkIcon,
   MapPin,
-  Navigation,
   Pause,
   Pencil,
   Plane,
@@ -15,26 +17,15 @@ import {
   Volume2,
 } from "lucide-react";
 import type { Activity, TravelMode } from "../api";
+import NavigationLinks from "./NavigationLinks";
 import { useI18n } from "../i18n/useI18n";
 import { type CardLayout, type CornerStyle, CORNER_CARD_CLASSES } from "../services/appDesign";
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABEL_KEYS } from "../services/activityTypes";
 import { newActivityId } from "../services/id";
-import {
-  googleMapsLegUrl,
-  googleMapsPlaceUrl,
-  hasMapLink,
-  hasUnverifiedPin,
-  parseMapUrlCoords,
-  wazeUrl,
-} from "../services/mapLinks";
+import { pinOf, pointPin } from "../services/placePins";
+import { parseMapUrlCoords } from "../services/mapLinks";
 import { safeUrl } from "../services/safeUrl";
-import {
-  isDrivingMode,
-  legTravelMode,
-  TRAVEL_MODES,
-  TRAVEL_MODE_ICONS,
-  TRAVEL_MODE_LABEL_KEYS,
-} from "../services/travelMode";
+import { TRAVEL_MODES, TRAVEL_MODE_LABEL_KEYS } from "../services/travelMode";
 import LocationPicker from "./LocationPicker";
 
 const ACTIVITY_ICONS: Record<Activity["type"], typeof Utensils> = {
@@ -61,6 +52,7 @@ export default function ItineraryList({
   onUpdateActivity,
   onAddActivity,
   onDeleteActivity,
+  arrange,
   onShowOnMap,
   isLocalOnly,
   currency = "₪",
@@ -78,6 +70,12 @@ export default function ItineraryList({
   onUpdateActivity: (activityId: string, patch: Partial<Activity>) => void;
   onAddActivity?: (activity: Activity) => void;
   onDeleteActivity?: (activityId: string) => void;
+  /** Omit to hide reordering (e.g. on days that aren't the open one). */
+  arrange?: {
+    dayNums: number[];
+    dayIndex: number;
+    onMove: (activityId: string, toDay: number, toIndex?: number) => void;
+  };
   onShowOnMap?: (activityId: string) => void;
   isLocalOnly?: boolean;
   currency?: string;
@@ -89,6 +87,7 @@ export default function ItineraryList({
   const { t } = useI18n();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Partial<Activity>>({});
+  const [arrangingId, setArrangingId] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   // Feedback for a pasted Google Maps link: whether the pin moved with it.
   const [mapUrlNotice, setMapUrlNotice] = useState<"updated" | "noCoords" | null>(null);
@@ -107,7 +106,7 @@ export default function ItineraryList({
       type: act.type,
       price: act.price,
       url: act.url,
-      map_coordinates: act.map_coordinates,
+      ...pinOf(act),
       map_url: act.map_url,
       travel_mode: act.travel_mode,
     });
@@ -123,7 +122,7 @@ export default function ItineraryList({
    */
   const changeMapUrl = (value: string) => {
     const coords = parseMapUrlCoords(value);
-    setDraft((d) => ({ ...d, map_url: value, ...(coords ? { map_coordinates: coords } : {}) }));
+    setDraft((d) => ({ ...d, map_url: value, ...(coords ? pointPin(coords) : {}) }));
     if (!value.trim()) {
       setMapUrlNotice(null);
       return;
@@ -158,6 +157,7 @@ export default function ItineraryList({
       type: draft.type ?? "attraction",
       price: draft.price ?? null,
       url: draft.url ?? null,
+      ...pinOf(draft),
       map_coordinates: draft.map_coordinates ?? null,
       map_url: draft.map_url?.trim() || null,
       travel_mode: draft.travel_mode ?? null,
@@ -225,18 +225,6 @@ export default function ItineraryList({
         const accent = ACTIVITY_ACCENT[act.type] ?? ACTIVITY_ACCENT.attraction;
         const isEditing = editingId === act.id;
         const playingThis = playingPodcast?.id === act.id;
-        // How you reach this stop from the one before it. Null for the first
-        // stop of a day — there's no leg into it, so it gets no mode chip and no
-        // Waze rather than a guess about a journey the itinerary never describes.
-        const prevAct = activities[idx - 1];
-        const travelMode = legTravelMode(prevAct, act);
-        const ModeIcon = travelMode ? TRAVEL_MODE_ICONS[travelMode] : null;
-        // A pin the user has told us is wrong (see hasUnverifiedPin) can't be
-        // used for directions or Waze — only the link they pasted is trustworthy.
-        const pinUnverified = hasUnverifiedPin(act);
-        const canRouteFromPrev = Boolean(
-          travelMode && prevAct?.map_coordinates && act.map_coordinates && !pinUnverified,
-        );
         return (
           <div key={act.id} className={cardLayout === "timeline" ? "relative" : undefined}>
             {cardLayout === "timeline" && (
@@ -307,8 +295,9 @@ export default function ItineraryList({
                     </div>
                     <LocationPicker
                       value={draft.map_coordinates ?? null}
-                      onChange={(coords) => setDraft((d) => ({ ...d, map_coordinates: coords }))}
+                      onChange={(pin) => setDraft((d) => ({ ...d, ...pin }))}
                       defaultCenter={anchorCenter}
+                      defaultQuery={draft.title}
                     />
                     {mapLinkAndModeFields}
                     <div className="flex gap-2 items-center">
@@ -354,14 +343,14 @@ export default function ItineraryList({
                         <Icon size={14} />
                         <span>{act.time}</span>
                       </div>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center -my-2.5 -me-2.5">
                         {safeUrl(act.url) && (
                           <a
                             href={safeUrl(act.url)!}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={t("itinerary.urlAria")}
-                            className="text-sky-500 hover:text-sky-700 p-1"
+                            className="text-sky-500 hover:text-sky-700 p-2.5"
                           >
                             <LinkIcon size={14} />
                           </a>
@@ -370,15 +359,27 @@ export default function ItineraryList({
                           <button
                             onClick={() => onShowOnMap(act.id)}
                             aria-label={t("itinerary.showOnMapAria")}
-                            className="text-emerald-500 hover:text-emerald-700 p-1"
+                            className="text-emerald-500 hover:text-emerald-700 p-2.5"
                           >
                             <MapPin size={14} />
+                          </button>
+                        )}
+                        {arrange && (
+                          <button
+                            onClick={() =>
+                              setArrangingId((prev) => (prev === act.id ? null : act.id))
+                            }
+                            aria-label={t("itinerary.arrangeAria")}
+                            aria-expanded={arrangingId === act.id}
+                            className="text-ink-muted hover:text-primary p-2.5"
+                          >
+                            <ArrowUpDown size={14} />
                           </button>
                         )}
                         <button
                           onClick={() => startEdit(act)}
                           aria-label={t("itinerary.editAria")}
-                          className="text-amber-500 hover:text-amber-700 p-1"
+                          className="text-amber-500 hover:text-amber-700 p-2.5"
                         >
                           <Pencil size={14} />
                         </button>
@@ -386,13 +387,53 @@ export default function ItineraryList({
                           <button
                             onClick={() => onDeleteActivity(act.id)}
                             aria-label={t("itinerary.deleteAria")}
-                            className="text-red-500 hover:text-red-700 p-1"
+                            className="text-red-500 hover:text-red-700 p-2.5"
                           >
                             <Trash2 size={14} />
                           </button>
                         )}
                       </div>
                     </div>
+                    {arrange && arrangingId === act.id && (
+                      <div className="no-print flex flex-wrap items-center gap-2 mt-3 p-2 rounded-lg bg-surface-container">
+                        <button
+                          onClick={() => arrange.onMove(act.id, arrange.dayIndex, idx - 1)}
+                          disabled={idx === 0}
+                          aria-label={t("itinerary.moveUpAria")}
+                          className="p-2.5 rounded-lg bg-white text-primary disabled:opacity-40"
+                        >
+                          <ArrowUp size={16} />
+                        </button>
+                        <button
+                          onClick={() => arrange.onMove(act.id, arrange.dayIndex, idx + 1)}
+                          disabled={idx === activities.length - 1}
+                          aria-label={t("itinerary.moveDownAria")}
+                          className="p-2.5 rounded-lg bg-white text-primary disabled:opacity-40"
+                        >
+                          <ArrowDown size={16} />
+                        </button>
+                        {arrange.dayNums.length > 1 && (
+                          <select
+                            value=""
+                            onChange={(e) => arrange.onMove(act.id, Number(e.target.value))}
+                            aria-label={t("itinerary.moveToDay")}
+                            className="flex-1 min-w-0 border border-outline/40 rounded-lg p-2 text-sm bg-white"
+                          >
+                            <option value="" disabled>
+                              {t("itinerary.moveToDay")}
+                            </option>
+                            {arrange.dayNums.map(
+                              (dayNum, dayIndex) =>
+                                dayIndex !== arrange.dayIndex && (
+                                  <option key={dayNum} value={dayIndex}>
+                                    {t("appFrame.day", { num: dayNum })}
+                                  </option>
+                                ),
+                            )}
+                          </select>
+                        )}
+                      </div>
+                    )}
                     <h4 className="font-bold text-ink mt-1">{act.title}</h4>
                     <p className="text-sm text-ink-muted mt-1">{act.desc}</p>
 
@@ -436,50 +477,9 @@ export default function ItineraryList({
                         tab: this is where you actually are when you need to set
                         off, and a stop whose pin was corrected by a pasted link
                         alone never appears on the map at all. */}
-                    {hasMapLink(act) && (
-                      <div className="flex items-center gap-2 mt-2 flex-wrap">
-                        <a
-                          href={googleMapsPlaceUrl(act)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={t("itinerary.openInMapsAria")}
-                          className="flex items-center gap-1 rounded-full bg-surface-container hover:bg-surface-container-high text-primary px-2.5 py-1 text-xs font-semibold transition-colors"
-                        >
-                          <MapPin size={13} />
-                          Google Maps
-                        </a>
-                        {canRouteFromPrev && travelMode && ModeIcon && (
-                          <a
-                            href={googleMapsLegUrl(prevAct, act, travelMode)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={t("itinerary.directionsAria", {
-                              mode: t(TRAVEL_MODE_LABEL_KEYS[travelMode]),
-                            })}
-                            className="flex items-center gap-1 rounded-full bg-surface-container hover:bg-surface-container-high text-ink-muted px-2.5 py-1 text-xs font-semibold transition-colors"
-                          >
-                            <ModeIcon size={13} />
-                            {t(TRAVEL_MODE_LABEL_KEYS[travelMode])}
-                          </a>
-                        )}
-                        {/* Waze only navigates by car, so it's offered only for
-                            a genuine driving leg — never on a walk, hike or bus
-                            leg, and never on a day's first stop, which has no
-                            leg into it at all. */}
-                        {isDrivingMode(travelMode) && act.map_coordinates && !pinUnverified && (
-                          <a
-                            href={wazeUrl(act)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={t("itinerary.wazeAria", { title: act.title })}
-                            className="flex items-center gap-1 rounded-full bg-[#05c8f7]/10 hover:bg-[#05c8f7]/20 text-[#0499bd] px-2.5 py-1 text-xs font-semibold transition-colors"
-                          >
-                            <Navigation size={13} />
-                            {t("itinerary.waze")}
-                          </a>
-                        )}
-                      </div>
-                    )}
+                    <div className="mt-2">
+                      <NavigationLinks act={act} prevAct={activities[idx - 1]} />
+                    </div>
                   </>
                 )}
               </div>
@@ -559,8 +559,9 @@ export default function ItineraryList({
               </div>
               <LocationPicker
                 value={draft.map_coordinates ?? null}
-                onChange={(coords) => setDraft((d) => ({ ...d, map_coordinates: coords }))}
+                onChange={(pin) => setDraft((d) => ({ ...d, ...pin }))}
                 defaultCenter={anchorCenter}
+                defaultQuery={draft.title}
               />
               {mapLinkAndModeFields}
               <div className="flex gap-2 items-center">

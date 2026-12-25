@@ -41,7 +41,7 @@
     <main>
       <p><a href="/">&larr; Back to AppMyTrip</a></p>
       <h1>Privacy</h1>
-      <p class="updated">Last updated 4 November 2026</p>
+      <p class="updated">Last updated 25 December 2026</p>
 
       <p>
         AppMyTrip turns the messages where you planned a trip into a day-by-day plan, in your
@@ -52,17 +52,22 @@
       <h2>What stays on your device</h2>
       <p>
         Your trips, settings and AI keys are saved in this browser's (or the app's) storage. Nothing
-        leaves the device unless you use one of the optional features below.
+        leaves the device unless you use one of the optional features below. The expenses, budget
+        and names in the Money tab are saved with the trip and are left out of share links and AI
+        requests. A trip file you export does include them. The name of whoever brings an item on
+        the packing list is shown to people you share the trip with, and is left out of AI requests.
+        How you choose to see your trips stays on your device.
       </p>
 
       <h2>Optional: sync with your Google Drive</h2>
       <p>
         If you choose <strong>Connect Drive</strong>, you sign in with Google and AppMyTrip saves
-        your data to a hidden app folder in your own Google Drive. It asks only for access to that
-        folder (the <code>drive.appdata</code> permission) plus your name and email so it can show
-        who is connected. It cannot see, list or change any other file in your Drive, and the hidden
-        folder is not visible to anyone but you and this app. Your sign-in token and email are kept
-        on your device.
+        your data to a hidden app folder in your own Google Drive. Once you save a trip there, your
+        later changes to it are saved automatically while you are signed in. It asks only for access
+        to that folder (the <code>drive.appdata</code> permission) plus your name and email so it
+        can show who is connected. It cannot see, list or change any other file in your Drive, and
+        the hidden folder is not visible to anyone but you and this app. Your sign-in token and
+        email are kept on your device.
       </p>
       <p>
         AppMyTrip's use of information received from Google APIs adheres to the
@@ -96,7 +101,12 @@
       <p>
         This site is a set of static files on Vercel. Like any web host, Vercel may keep standard
         request logs (such as your IP address). Maps load their tiles from OpenStreetMap and Esri,
-        so those services see your IP address and the map area you view. AppMyTrip itself does not
+        so those services see your IP address and the map area you view. When you press Search to
+        find a place, or "Find exact locations" on the map, the place names and the area to search
+        in go to OpenStreetMap. "Where am I?" on the map asks your browser or phone for your
+        location only after you press it; the location is used on your device and is not saved or
+        sent to AppMyTrip, though the map area around it is loaded like any other. Opening a stop in
+        Google Maps or Waze sends its name or location to that service. AppMyTrip itself does not
         use analytics, advertising or tracking cookies.
       </p>
 

@@ -49,7 +49,7 @@ The public wrappers in `api.ts` keep the old response shapes:
 **Constants.** Output budgets `MAX_TOKENS_CLASSIFY = 1024`,
 `MAX_TOKENS_SCOPED_EDIT = 8192`, `MAX_TOKENS_FULL_TRIP = 16384` (some providers,
 Groq notably, reject a request asking for more than the model allows).
-`TRIP_MODELS`: `gemini-2.5-flash`, `gpt-4o-mini`, `claude-sonnet-4-5-20250929`,
+`TRIP_MODELS`: `gemini-2.5-flash`, `gpt-4o-mini`, `claude-haiku-4-5`,
 `openai/gpt-oss-120b` (Groq). Every prompt embeds a JSON schema from
 `frontend/src/data/` (`tripDataSchema`, `agentResponseSchema`,
 `agentScopedResponseSchema`, `agentDayIntentSchema`).
@@ -196,7 +196,11 @@ shared-viewer below, since both mutate a `TripData` via a `setTrip` callback —
 also exposes `handleAddDay` (append an empty day), `handleDeleteDay(index)`,
 and `handleMoveDay(fromIndex, toIndex)` — one primitive covering
 move-earlier/later and jump-to-start/end — all of which renumber `dayNum` back
-to a gapless `1..N`.
+to a gapless `1..N`. `handleMoveActivity(fromDay, id, toDay, toIndex?)` reorders
+an activity or moves it to another day; without `toIndex`, like a newly added
+activity, it lands by its start time. Deleting an activity, day or checklist item,
+or moving an activity to another day, sets `undo` for 10 seconds: `handleUndo`
+puts the item back into the *current* trip, so edits made in between survive.
 
 **`SharedTripViewer`** is deliberately **local-only**: it loads the trip via
 `loadSharedTrip`, keeps its own `trip`/chat state, and its handlers only call
@@ -231,7 +235,9 @@ flowchart TB
     SharedAppPage --> AppFrame
     S3 --> ChatPanel
     AppFrame --> ItineraryList
-    AppFrame --> MapView
+    AppFrame --> MapTab
+    MapTab --> MapView
+    MapTab --> TripOverviewMap
     AppFrame --> PriceSummary
     AppFrame --> ChatPanel
     AppFrame --> PodcastPlayer
@@ -249,12 +255,21 @@ flowchart TB
 | `PhonePreview` | Wraps `AppFrame` in a phone bezel for the builder's live preview | Pure presentational passthrough |
 | `SharedAppPage` | Full-screen `AppFrame` for `?shared` links + import | Adds local-only notice, import via `tripFile`, `LanguageSwitcher` in the toolbar so a visitor can pick their own UI language independent of the trip's |
 | `ItineraryList` | Renders/edits a day's activities. Props: `activities`, `onUpdateActivity`, `onAddActivity?`, `onShowOnMap?`, `playingPodcast`, `onPlayPodcast` | Inline edit/add drafts (time/title/desc/type/price/url/lat/lng); new pin defaults near an existing one; `newActivityId()` uses `crypto.randomUUID`; podcast play button when `hasPodcast` |
-| `MapView` | Leaflet/OpenStreetMap map of a day's activities (react-leaflet). Props: `activities`, `focusActivityId`, `onUpdateActivity`, `onClearFocus` | `FitBounds` child auto-fits/zooms; per-type `divIcon` markers, draggable when `onUpdateActivity` set (persist coords on `dragend`); dashed `Polyline` shows stop order (not a real route); focus mode shows one pin; external **Google Maps** place/directions links (no paid tiles/API) |
+| `LocationPicker` + `PlaceSearch` | Sets an activity's location by searching a place name, or by clicking/dragging on a small map | Searches only on submit, through `services/placeSearch.ts` (OpenStreetMap's Nominatim: at most one request a second, results cached in memory, failures shown inline as `PlaceSearchError`) |
+| `MapTab` | The map tab: one day (`MapView`) or the whole trip (`TripOverviewMap`), "Where am I?", and links to the closest stops | Location comes from `useMyLocation` only after a press, stays in memory, and stops when the tab is left. Distances are straight lines |
+| `TripOverviewMap` | All stops, numbered and coloured by day (`dayColors`) | Read-only. Names show wherever they fit at the current zoom (`mapLabels.labelsThatFit`); the rest show in the popup |
+| `MapView` | Leaflet/OpenStreetMap map of a day's activities (react-leaflet). Props: `activities`, `focusActivityId`, `onUpdateActivity`, `onClearFocus` | `FitBounds` child auto-fits/zooms; per-type `divIcon` markers, draggable when `onUpdateActivity` set (persist coords on `dragend`); each stop's title is a permanent label under its pin; dashed `Polyline` shows stop order (not a real route, and a note under the map says so); focus mode shows one pin; `NavigationLinks` in each popup |
+| `NavigationLinks` | Google Maps and Waze links for one stop; shared by the itinerary cards and the map | "Navigate" starts from the device's location; a second link starts from the previous stop. Waze is hidden when the leg is known not to be driven. Directions are hidden for a pin reported wrong (`hasUnverifiedPin`) |
+| `LocatePins` | Above the day's map while some pins are unconfirmed: looks up their exact locations | Runs only when pressed, one place at a time. Asks the AI for missing place names first if a key is saved; lists what it didn't find; can be undone |
+| `MoneyPanel` + `ExpenseForm`, `MoneySettings` | Money tab: add/edit expenses, budget, exchange rates, category totals, travelers, who pays whom | Shown only when `AppFrame` gets `moneyActions` (the builder); shared links show `PriceSummary` alone. A traveler named in an expense can't be removed |
 | `ChatPanel` | Message list + input; reused by Step 3 and `AppFrame`'s chat tab | Exports `AgentMessage` type; typing indicator when `isSending`; shows `LanguageIndicator` |
-| `BuilderStep1` | Paste text + preferences (free text, e.g. dietary/accessibility); submit → parse | "continue without reprocessing" when a trip already exists |
+| `BuilderStep1` | Paste text + preferences (free text, e.g. dietary/accessibility); submit → parse | "continue without reprocessing" when a trip already exists. `ManualTripForm` builds an empty trip (name, start date, day count) with no AI and goes to Step 3, opening the app full-screen on phones |
 | `BuilderStep2` | Opt-in enhancement checkboxes → `EnhanceOptions` | Skip/back; select-all; loading state during enhance |
 | `BuilderStep3` | Chat step + edit trip dates | Continue → Step 4; shows language |
-| `BuilderStep4` | Theme + share lifetime + deploy/save/share | Calls `getCurrentSession()`/`signInWithGoogle`, `saveTrip`, `shareTrip`; "update existing" vs "save as new copy"; copyable share link |
+| `ShareUpdateNotice` | "The link shows an older version" and a button that republishes | Asks first when someone changed the shared trip through its edit link. See 5.4 |
+| `ViewPreferencesPanel` | A person's own tabs, order, opening tab and density | Shown by `AppFrame` when `isPersonal` (full-screen app and shared page, not the builder's preview); offers only tabs the trip shows |
+| `SaveStatusBadge`, `ChoiceDialog` | Where the trip is saved (step row and full-screen app); modal question with focus trap | See 5.4 |
+| `BuilderStep4` | Theme + share lifetime + deploy/save/share | Calls `getCurrentSession()`/`signInWithGoogle`, `onSave`, `shareTrip`; "update existing" vs "save as new copy"; copyable share link |
 | `CloudMenu` | Navbar cloud icon: sign in, save, list/load/delete/share trips | Uses `tripsStore`; keeps `tripId` in sync with `TripBuilder` |
 | `SettingsMenu` → `AiSettingsPanel` | BYO-key UI in navbar | Mode choice (own key vs external chat app); reads/writes `services/apiKey` per provider |
 | `ApiNotice` | Dismissible fallback banner | Driven by `apiNotice` state |
@@ -284,13 +299,20 @@ flowchart TB
 |---------|---------|-------|
 | `apiKey.ts` | `LLMProvider`, `PROVIDERS`, `getApiProvider`, `setApiProvider`, `getApiKeysForProvider`, `getAllCredentials`, `addApiKey`, `removeApiKey`, `getRetiredProviderNames`, `forgetRetiredProviderKeys` | Several keys per provider (`gemini`/`groq`/`openai`/`anthropic`) in `localStorage`; `getAllCredentials` lists the active provider first and omits providers with no key. Keys saved for the dropped OpenRouter/Cerebras/Mistral stay stored, unused, until `forgetRetiredProviderKeys` or the next `addApiKey`/`removeApiKey` (both rewrite storage without them); `AiSettingsPanel` names them in a notice with a button that calls it |
 | `tripAi.ts` | see section 2 | The AI steps, run in the browser |
+| `packingTemplates.ts` | `PACKING_TEMPLATES`, `missingItems` | Each list is one translation, items separated by a vertical bar |
+| `privateTripData.ts` | `tripForAi`, `restoreAfterAi` | The only place that decides what of a trip stays out of AI prompts: money and who brings what |
+| `tripMoney.ts` | `spendingTotals`, `amountInTripCurrency`, `currenciesWithoutRate`, `settleUp`, `isTravelerInUse`, `withoutMoney`, `keepMoney`, `formatMoney` | Pure. `settleUp` works in cents, so shares always add up to the expense, and pays the biggest debts first |
+| `nearby.ts` | `distanceMeters`, `nearestStops` | Straight-line distance to the stops map apps can navigate to |
+| `placePins.ts` | `Pin`, `pointPin`, `placePin`, `NO_PIN`, `pinOf`, `needsLocating`, `findPin`, `keepPins` | A pin is `map_coordinates` + `place_name` + `pin_confirmed`, always changed together. `findPin` searches near the current pin, and accepts a bare title only if the result's name matches it. `keepPins` restores pins after an AI edit |
 | `tripEnhance.ts` | `ALL_ENHANCE_OPTIONS`, `effectiveEnhanceOptions`, `findNewActivities`, `enhanceActivities` | Per-activity top-up of Step 2 extras for newly added activities |
 | `firebase.ts` | `getFirebaseApp`, `isFirebaseConfigured` | Initializes only when `VITE_FIREBASE_*` are set; else `null` (app still runs, sharing off). Used only for Firestore |
 | `driveSync.ts` | `createDriveSync` → `signIn`, `signOut`, `onAuthChange`, `loadAll`, `upsert`, `remove`, `deleteAllSyncedData` | Google Drive appDataFolder sync, ported from KanDOne: per-device files, tombstones, `nextStamp`, Web Locks, retries, native-auth hook |
 | `shareCrypto.ts` | `encryptJson`, `decryptJson`, `generateShareKey`, `generateOwnerToken`, `sha256Hex` | AES-256-GCM via WebCrypto; base64url keys; hex SHA-256 matching the rules' `toHexString().lower()` |
 | `sharedTripsFirestore.ts` | `firestoreSharedTrips` (`create`, `update`, `get`) | Ciphertext-only `sharedTrips` docs; `get` returns null for missing/revoked/expired |
-| `tripsStore.ts` | `createTripsStore` + bound `onAuthChange`, `getCurrentSession`, `signInWithGoogle`, `signOutOfGoogle`, `listTrips`, `saveTrip`, `loadTrip`, `deleteTrip`, `shareTrip`, `shareLinkFor`, `unpublishTrip`, `deleteAllMyData`, `loadSharedTrip` | Trips in Drive (collection `trips`); a trip's share secrets `{id, key, ownerToken, nextOwnerToken}` live in its Drive record; `deleteTrip` unpublishes first; sign-out clears the device draft |
+| `viewPreferences.ts` | `applyViewPreferences`, `preferencesFrom`, `loadViewPreferences`, `saveViewPreferences` | `localStorage["appmytrip.viewPreferences"]`; hides tabs but never brings back one the trip leaves out |
+| `tripsStore.ts` | `createTripsStore` + bound `onAuthChange`, `getCurrentSession`, `signInWithGoogle`, `signOutOfGoogle`, `listTrips`, `saveTrip`, `loadTrip`, `knownVersion`, `resumeFromVersion`, `deleteTrip`, `shareTrip`, `updateShare`, `isShareOutdated`, `subscribeToShares`, `shareLinkFor`, `unpublishTrip`, `deleteAllMyData`, `loadSharedTrip` | Trips in Drive (collection `trips`); a trip's share secrets `{id, key, ownerToken, nextOwnerToken}` live in its Drive record; `deleteTrip` unpublishes first; sign-out clears the device draft. `saveTrip` throws `TripConflictError` (`changed`/`deleted`) when the saved trip is not the version this tab last loaded or saved; writes run one at a time so a save and a publish cannot drop each other's changes |
 | `hebrewDate.ts` | `parseTripStartDate`, `hebrewWeekdayLetter` | Parses a start date from the freeform `dates` string (ISO or D/M/Y); returns `null` when none found (weekday omitted rather than guessed); derives per-day Hebrew weekday letters for day tabs |
+| `normalizeTrip.ts` | `normalizeTripForLoad`, `repairTrip`, `ensureActivityIds`, `ensureStartWeekday` | Every trip entering the app (Drive, share link, file, draft, AI) passes through it. `repairTrip` replaces wrongly typed fields and drops non-object days/activities without truncating anything valid, since the result is saved back; `normalizeAppDesign` does the same for the design |
 | `language.ts` | `languageLabel(code)` | ISO 639-1 → Hebrew language name |
 | `tripFile.ts` | `exportTripToFile(trip, theme)`, `importTripFromFile(file)` | JSON download/upload for client-side backup/transfer; import validates the trip shape before accepting |
 | `env.ts` | `cleanEnvVar` | Trims/normalizes `import.meta.env` values |
@@ -360,8 +382,9 @@ flowchart TD
 ### 5.3 Client fallback (resilience)
 
 - `parseTrip` succeeds with `initial_agent_message: null` → client shows default
-  greeting (`'זיהיתי את הטיול! …'`); on failure → load `DEMO_TRIP` + demo agent
-  message, still advance to Step 2.
+  greeting (`'זיהיתי את הטיול! …'`); on failure with no trip yet → load
+  `DEMO_TRIP` (as a new, unsaved trip) + demo agent message, still advance to Step 2.
+  If a trip is already loaded, it is kept with a notice and Step 1 stays open.
 - `agentInteract` fails → `describeApiError` message in the chat + Retry; the trip is unchanged.
 - `enhanceTrip` fails → keep current trip + notice, continue to Step 3.
 - Rate-limit (`ApiError` with status `429`) → distinct "provider is rate-limiting" notice.
@@ -382,8 +405,30 @@ upserts the trip into Drive (new record if `tripId` null / "save as copy") →
    token that matches the stored hash.
 4. Return `?shared=<id>#k=<key>`.
 
+The share record also keeps `contentHash`, a hash of what the owner last published, and
+`publishedIv`. Saving or loading a trip compares its hash with `contentHash`; when they
+differ, `isShareOutdated` turns true and `ShareUpdateNotice` offers `updateShare`, which
+publishes the saved trip and keeps the link's expiry. If the live share's `iv` is not
+`publishedIv`, someone saved through the edit link since, and `updateShare` throws
+`SharedTripEditedError` unless told to replace those changes. Shares made before
+`contentHash` was kept show no notice until they are shared again.
+
 Opening that URL routes `App` into `SharedTripViewer` with the id from the query
 and the key from the fragment → `loadSharedTrip(id, key)` decrypts it.
+
+**Autosave and conflicts** (`hooks/useTripSaving.ts`, builder only). The hook owns
+`tripId` and the last content known to be safe; content that differs is unsaved. With
+a `tripId` and a signed-in user it saves 3 s after the last edit, or at once when the
+page is hidden. A failure waits for the next edit, sign-in or `online` event.
+Autosave updates Drive only; a published share changes when the user shares again.
+
+- `TripConflictError` stops autosave and opens `ChoiceDialog`: save this as a copy,
+  load Drive's version, or later. Drive has no conditional write, so a change landing
+  between the check and the upload can still be missed.
+- Replacing the trip on screen (load, import, new, re-parse, restore draft) goes
+  through `confirmReplace` in `App.tsx`: it saves first when it can, else asks.
+- The local draft keeps `tripVersion` and `isSafe`, so a restored draft is checked
+  against the version it was edited from.
 
 ### 5.5 Re-apply Step 2 enhancements to new activities (client-side)
 

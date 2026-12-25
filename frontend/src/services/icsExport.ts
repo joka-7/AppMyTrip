@@ -136,6 +136,16 @@ export function parseTripStartDate(datesText: string): Date | null {
   return null;
 }
 
+/** The `dayNum` that falls on `today`, or null when the trip isn't under way (or has no real start date). */
+export function currentTripDayNum(trip: TripData, today: Date): number | null {
+  const start = parseTripStartDate(trip.dates ?? "");
+  if (!start) return null;
+  const day = trip.days.find(
+    (d) => dayDate(start, d.dayNum).toDateString() === today.toDateString(),
+  );
+  return day?.dayNum ?? null;
+}
+
 /** Parses leading `HH:MM` (optional range) from activity.time. */
 export function parseActivityStartTime(time: string): { hours: number; minutes: number } | null {
   const match = time.trim().match(/^(\d{1,2}):(\d{2})/);

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import {
   Calendar,
@@ -15,11 +15,14 @@ import {
   MessageCircle,
   Pencil,
   Plus,
+  SlidersHorizontal,
   Smartphone,
   Trash2,
+  Undo2,
   X,
 } from "lucide-react";
 import type { Activity, TripData } from "../api";
+import type { TripUndo } from "../hooks/useTripEditing";
 import { useI18n, type Lang, type TranslationKey } from "../i18n/useI18n";
 import { usePodcastPlayer } from "../hooks/usePodcastPlayer";
 import {
@@ -36,17 +39,27 @@ import {
   themeClassForDesign,
 } from "../services/appDesign";
 import { hebrewWeekdayLetter, tripStartWeekdayIndex } from "../services/hebrewDate";
+import { currentTripDayNum } from "../services/icsExport";
 import { safeUrl } from "../services/safeUrl";
+import {
+  applyViewPreferences,
+  loadViewPreferences,
+  preferencesFrom,
+  saveViewPreferences,
+  type ViewPreferences,
+} from "../services/viewPreferences";
 import type { AgentMessage } from "./ChatPanel";
 import ChatPanel from "./ChatPanel";
-import ChecklistPanel, { type ChecklistTarget } from "./ChecklistPanel";
+import ChecklistPanel, { type ChecklistItemEdit, type ChecklistTarget } from "./ChecklistPanel";
 import ItineraryList from "./ItineraryList";
 import PodcastPlayer from "./PodcastPlayer";
+import MoneyPanel, { type MoneyActions } from "./MoneyPanel";
 import PriceSummary from "./PriceSummary";
+import ViewPreferencesPanel from "./ViewPreferencesPanel";
 
 // Leaflet + react-leaflet are large and only needed on the map tab — keep them
 // out of the initial AppFrame chunk.
-const MapView = lazy(() => import("./MapView"));
+const MapTab = lazy(() => import("./MapTab"));
 
 const SCROLL_ARROW_THRESHOLD = 4;
 
@@ -73,9 +86,20 @@ function weekdayLabel(index: number, lang: Lang): string {
   return new Intl.DateTimeFormat(lang, { weekday: "short" }).format(date);
 }
 
-function startDayIndex(days: TripData["days"], startDay: number): number {
+const UNDO_LABEL_KEYS: Record<TripUndo["kind"], TranslationKey> = {
+  activityDeleted: "undo.activityDeleted",
+  activityMoved: "undo.activityMoved",
+  dayDeleted: "undo.dayDeleted",
+  checklistItemDeleted: "undo.checklistItemDeleted",
+  expenseDeleted: "undo.expenseDeleted",
+};
+
+/** While the trip is under way, today's day wins over the configured start day. */
+function startDayIndex(trip: TripData, startDay: number): number {
+  const days = trip.days ?? [];
   if (!days.length) return 0;
-  const idx = days.findIndex((d) => d.dayNum === startDay);
+  const openOn = currentTripDayNum(trip, new Date()) ?? startDay;
+  const idx = days.findIndex((d) => d.dayNum === openOn);
   return idx >= 0 ? idx : 0;
 }
 
@@ -87,7 +111,8 @@ function startDayIndex(days: TripData["days"], startDay: number): number {
  */
 export default function AppFrame({
   tripData,
-  appDesign,
+  appDesign: tripDesign,
+  isPersonal = false,
   agentMessages,
   chatInput,
   onChangeChatInput,
@@ -100,7 +125,9 @@ export default function AppFrame({
   onUpdateActivity,
   onAddActivity,
   onDeleteActivity,
+  onMoveActivity,
   onUpdateTrip,
+  moneyActions,
   onAddDay,
   onDeleteDay,
   onMoveDay,
@@ -113,9 +140,14 @@ export default function AppFrame({
   onSuggestChecklist,
   isSuggestingChecklist,
   checklistSuggestError,
+  undo,
+  onUndo,
+  onDismissUndo,
 }: {
   tripData: TripData;
   appDesign: AppDesign;
+  /** Applies, and offers to change, how this person likes to see their trips. */
+  isPersonal?: boolean;
   agentMessages: AgentMessage[];
   chatInput: string;
   onChangeChatInput: (text: string) => void;
@@ -128,7 +160,10 @@ export default function AppFrame({
   onUpdateActivity: (dayIndex: number, activityId: string, patch: Partial<Activity>) => void;
   onAddActivity?: (dayIndex: number, activity: Activity) => void;
   onDeleteActivity?: (dayIndex: number, activityId: string) => void;
+  onMoveActivity?: (fromDay: number, activityId: string, toDay: number, toIndex?: number) => void;
   onUpdateTrip: (patch: Partial<Pick<TripData, "title" | "dates" | "photo_album_url">>) => void;
+  /** Omit to show only the planned prices: a shared trip carries no spending. */
+  moneyActions?: MoneyActions;
   /** Appends a new, empty day at the end of the trip. */
   onAddDay?: () => void;
   onDeleteDay?: (dayIndex: number) => void;
@@ -140,17 +175,39 @@ export default function AppFrame({
   welcomeStorageKey?: string;
   /** Checklist edits. `null` targets the trip-wide list, a number targets that day. */
   onAddChecklistItem?: (target: ChecklistTarget, text: string) => void;
-  onUpdateChecklistItem?: (target: ChecklistTarget, itemId: string, text: string) => void;
+  onUpdateChecklistItem?: (
+    target: ChecklistTarget,
+    itemId: string,
+    edit: ChecklistItemEdit,
+  ) => void;
   onDeleteChecklistItem?: (target: ChecklistTarget, itemId: string) => void;
   /** Omit to hide the "AI suggestions" button entirely (e.g. a read-only view). */
   onSuggestChecklist?: () => void;
   isSuggestingChecklist?: boolean;
   checklistSuggestError?: string | null;
+  /** The last destructive edit, offered for undo until it times out. */
+  undo?: TripUndo | null;
+  onUndo?: () => void;
+  onDismissUndo?: () => void;
 }) {
-  const { t, lang } = useI18n();
+  const { t, lang, dir } = useI18n();
+  const isRtl = dir === "rtl";
+  const PrevDaysIcon = isRtl ? ChevronRight : ChevronLeft;
+  const NextDaysIcon = isRtl ? ChevronLeft : ChevronRight;
+  const [preferences, setPreferences] = useState(loadViewPreferences);
+  const [isChoosingView, setIsChoosingView] = useState(false);
+  // Memoized: effects below depend on its fields' identity.
+  const appDesign = useMemo(
+    () => (isPersonal && preferences ? applyViewPreferences(tripDesign, preferences) : tripDesign),
+    [isPersonal, preferences, tripDesign],
+  );
+  const changePreferences = (next: ViewPreferences | null) => {
+    setPreferences(next);
+    saveViewPreferences(next);
+  };
   const days = tripData.days ?? [];
   const hasTrip = days.length > 0;
-  const [activeDay, setActiveDay] = useState(() => startDayIndex(days, appDesign.startDay));
+  const [activeDay, setActiveDay] = useState(() => startDayIndex(tripData, appDesign.startDay));
   const [activeTab, setActiveTab] = useState<AppTab>(() =>
     resolveDefaultTab(appDesign.defaultTab, appDesign.visibleTabs),
   );
@@ -176,7 +233,6 @@ export default function AppFrame({
   const fontClass = FONT_CLASSES[appDesign.font];
   const bgClass = BACKGROUND_TEMPLATE_CLASSES[appDesign.backgroundTemplate];
   const safeDayIdx = Math.min(activeDay, Math.max(0, days.length - 1));
-  const day = days[safeDayIdx];
   const tripStartWeekday = tripData.startWeekday ?? tripStartWeekdayIndex(tripData.dates);
   const navById = Object.fromEntries(NAV_TABS.map((tab) => [tab.id, tab]));
   const visibleNavTabs = appDesign.tabOrder
@@ -188,17 +244,35 @@ export default function AppFrame({
   const albumUrl = safeUrl(tripData.photo_album_url);
 
   // Only jump to the configured start day when the trip's day *count* changes
-  // (a genuinely different/reloaded trip, or a day added/removed) — not on
-  // every edit, which creates a new `days` array reference (e.g. deleting a
-  // single activity) without changing which day the user is looking at.
+  // (a genuinely different/reloaded trip) — not on every edit, which creates a
+  // new `days` array reference (e.g. deleting a single activity) without
+  // changing which day the user is looking at. Days added or deleted right
+  // here pick their own day to show.
+  const isOwnDayEditRef = useRef(false);
   useEffect(() => {
-    setActiveDay(startDayIndex(days, appDesign.startDay));
+    if (isOwnDayEditRef.current) {
+      isOwnDayEditRef.current = false;
+      return;
+    }
+    setActiveDay(startDayIndex(tripData, appDesign.startDay));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appDesign.startDay, days.length]);
 
+  // Scrolls only the tab strip: scrollIntoView would also move the page when
+  // this frame is the desktop preview below the fold.
   useEffect(() => {
-    setActiveTab(resolveDefaultTab(appDesign.defaultTab, appDesign.visibleTabs));
-  }, [appDesign.defaultTab, appDesign.visibleTabs]);
+    const strip = tabsRef.current;
+    const tab = strip?.querySelector('[aria-selected="true"]');
+    if (!strip || !tab) return;
+    const stripRect = strip.getBoundingClientRect();
+    const tabRect = tab.getBoundingClientRect();
+    strip.scrollLeft += tabRect.left + tabRect.width / 2 - (stripRect.left + stripRect.width / 2);
+  }, [activeDay, days.length]);
+
+  // The effect below moves on from it when it is hidden.
+  useEffect(() => {
+    setActiveTab(appDesign.defaultTab);
+  }, [appDesign.defaultTab]);
 
   useEffect(() => {
     if (!appDesign.visibleTabs[activeTab]) {
@@ -239,7 +313,7 @@ export default function AppFrame({
   };
 
   const scrollTabs = (direction: 1 | -1) => {
-    tabsRef.current?.scrollBy({ left: -direction * 140, behavior: "smooth" });
+    tabsRef.current?.scrollBy({ left: (isRtl ? -direction : direction) * 140, behavior: "smooth" });
   };
 
   const handleUpdateActivity = (activityId: string, patch: Partial<Activity>) =>
@@ -252,11 +326,34 @@ export default function AppFrame({
     setFocusActivityId((prev) => (prev === activityId ? null : prev));
   };
 
+  const handleMoveActivity = (activityId: string, toDay: number, toIndex?: number) =>
+    onMoveActivity?.(safeDayIdx, activityId, toDay, toIndex);
+
   // Keeps the view on the day being reordered instead of leaving `activeDay`
   // pointing at whatever day the index now belongs to.
   const handleMoveDay = (fromIndex: number, toIndex: number) => {
     onMoveDay?.(fromIndex, toIndex);
     setActiveDay(toIndex);
+  };
+
+  const handleAddDay = () => {
+    if (!onAddDay) return;
+    isOwnDayEditRef.current = true;
+    onAddDay();
+    setActiveDay(days.length);
+  };
+
+  const handleDeleteDay = (dayIndex: number) => {
+    if (!onDeleteDay) return;
+    isOwnDayEditRef.current = true;
+    onDeleteDay(dayIndex);
+    if (dayIndex < safeDayIdx) setActiveDay(safeDayIdx - 1);
+  };
+
+  const handleUndo = () => {
+    isOwnDayEditRef.current = undo?.kind === "dayDeleted";
+    onUndo?.();
+    if (undo?.kind === "dayDeleted") setActiveDay(Number(undo.name) - 1);
   };
 
   const handleShowOnMap = (activityId: string) => {
@@ -334,7 +431,7 @@ export default function AppFrame({
                 )}
               </div>
               <p className={`${density.headerSub} opacity-80`}>
-                {displayDates || t("appFrame.datesFallback")}
+                {displayDates || (!hasTrip && t("appFrame.datesFallback"))}
               </p>
               {appDesign.organizerName && (
                 <p className={`${density.headerSub} opacity-90 mt-0.5`}>
@@ -348,17 +445,38 @@ export default function AppFrame({
               )}
             </div>
             {hasTrip && (
-              <button
-                onClick={startEditingHeader}
-                aria-label={t("appFrame.editHeaderAria")}
-                className="text-white/70 hover:text-white p-1"
-              >
-                <Pencil size={14} />
-              </button>
+              <div className="flex -m-2.5">
+                {isPersonal && (
+                  <button
+                    onClick={() => setIsChoosingView((v) => !v)}
+                    aria-label={t("view.heading")}
+                    aria-expanded={isChoosingView}
+                    className="text-white/70 hover:text-white p-2.5"
+                  >
+                    <SlidersHorizontal size={16} />
+                  </button>
+                )}
+                <button
+                  onClick={startEditingHeader}
+                  aria-label={t("appFrame.editHeaderAria")}
+                  className="text-white/70 hover:text-white p-2.5"
+                >
+                  <Pencil size={14} />
+                </button>
+              </div>
             )}
           </div>
         )}
       </div>
+
+      {isPersonal && isChoosingView && (
+        <ViewPreferencesPanel
+          design={tripDesign}
+          preferences={preferences ?? preferencesFrom(tripDesign)}
+          onChange={changePreferences}
+          onReset={() => changePreferences(null)}
+        />
+      )}
 
       {showWelcome && (
         <div className="shrink-0 bg-primary/10 border-b border-primary/20 px-4 py-3 flex items-start gap-3 animate-fade-in">
@@ -386,7 +504,7 @@ export default function AppFrame({
               aria-label={t("appFrame.scrollPrevAria")}
               className="flex-shrink-0 p-1 text-ink-muted hover:text-primary"
             >
-              <ChevronRight size={18} />
+              <PrevDaysIcon size={18} />
             </button>
           )}
           <div ref={tabsRef} role="tablist" className="flex gap-2 overflow-x-auto hide-scrollbar">
@@ -423,7 +541,7 @@ export default function AppFrame({
               aria-label={t("appFrame.scrollNextAria")}
               className="flex-shrink-0 p-1 text-ink-muted hover:text-primary"
             >
-              <ChevronLeft size={18} />
+              <NextDaysIcon size={18} />
             </button>
           )}
           {(onAddDay || onDeleteDay || onMoveDay) && (
@@ -493,7 +611,7 @@ export default function AppFrame({
                 </button>
                 {onDeleteDay && (
                   <button
-                    onClick={() => onDeleteDay(idx)}
+                    onClick={() => handleDeleteDay(idx)}
                     aria-label={t("appFrame.deleteDayAria")}
                     className="p-1 text-red-500 hover:text-red-700"
                   >
@@ -505,7 +623,7 @@ export default function AppFrame({
           ))}
           {onAddDay && (
             <button
-              onClick={onAddDay}
+              onClick={handleAddDay}
               className="w-full flex items-center justify-center gap-2 text-sm font-semibold text-primary hover:text-primary-dark py-2 border-2 border-dashed border-outline rounded-lg"
             >
               <Plus size={16} />
@@ -516,7 +634,7 @@ export default function AppFrame({
       )}
 
       <div
-        className={`flex-1 overflow-y-auto ${density.contentPad} ${bgClass} pb-24 print:overflow-visible print:pb-0 print:bg-white pdf-scroll`}
+        className={`flex-1 overflow-y-auto ${density.contentPad} ${bgClass} ${activeTab === "map" && !playingPodcast ? "pb-3" : "pb-24"} print:overflow-visible print:pb-0 print:bg-white pdf-scroll`}
       >
         {!hasTrip && (
           <div className="h-full flex flex-col items-center justify-center text-center text-ink-muted gap-3 px-6">
@@ -557,6 +675,15 @@ export default function AppFrame({
                   }
                   onDeleteActivity={
                     idx === safeDayIdx && onDeleteActivity ? handleDeleteActivity : undefined
+                  }
+                  arrange={
+                    idx === safeDayIdx && onMoveActivity
+                      ? {
+                          dayNums: days.map((other) => other.dayNum),
+                          dayIndex: idx,
+                          onMove: handleMoveActivity,
+                        }
+                      : undefined
                   }
                   onShowOnMap={
                     idx === safeDayIdx && appDesign.visibleTabs.map ? handleShowOnMap : undefined
@@ -604,8 +731,10 @@ export default function AppFrame({
                 </div>
               }
             >
-              <MapView
-                activities={day.activities}
+              <MapTab
+                tripData={tripData}
+                dayIndex={safeDayIdx}
+                onSelectDay={setActiveDay}
                 onUpdateActivity={handleUpdateActivity}
                 onAddActivity={onAddActivity ? handleAddActivity : undefined}
                 focusActivityId={focusActivityId}
@@ -619,7 +748,15 @@ export default function AppFrame({
         )}
 
         {hasTrip && activeTab === "price" && appDesign.visibleTabs.price && (
-          <div className="h-full animate-fade-in print:hidden pdf-hide">
+          <div
+            className={`${moneyActions ? "space-y-4" : "h-full"} animate-fade-in print:hidden pdf-hide`}
+          >
+            {moneyActions && (
+              <>
+                <MoneyPanel tripData={tripData} currency={currency} actions={moneyActions} />
+                <h3 className="font-bold text-ink pt-2">{t("money.plannedPrices")}</h3>
+              </>
+            )}
             <PriceSummary tripData={tripData} currency={currency} />
           </div>
         )}
@@ -650,6 +787,31 @@ export default function AppFrame({
             error={podcastError}
             onClose={stop}
           />
+        </div>
+      )}
+
+      {undo && onUndo && (
+        <div
+          role="status"
+          className="no-print shrink-0 flex items-center gap-2 bg-ink text-white text-sm ps-4 pe-2 py-1.5"
+        >
+          <span className="flex-1 min-w-0 truncate">
+            {t(UNDO_LABEL_KEYS[undo.kind], { name: undo.name })}
+          </span>
+          <button
+            onClick={handleUndo}
+            className="shrink-0 flex items-center gap-1.5 font-semibold px-3 py-2 rounded-lg hover:bg-white/10"
+          >
+            <Undo2 size={16} />
+            {t("undo.action")}
+          </button>
+          <button
+            onClick={onDismissUndo}
+            aria-label={t("undo.dismissAria")}
+            className="shrink-0 p-2.5 rounded-lg hover:bg-white/10"
+          >
+            <X size={16} />
+          </button>
         </div>
       )}
 

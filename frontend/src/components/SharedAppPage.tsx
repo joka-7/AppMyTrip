@@ -5,11 +5,12 @@ import type { Activity, TripData } from "../api";
 import { useDismissable } from "../hooks/useDismissable";
 import { useBackToClose } from "../hooks/useBackToClose";
 import { useI18n } from "../i18n/useI18n";
+import type { TripUndo } from "../hooks/useTripEditing";
 import type { AppDesign } from "../services/appDesign";
 import { getCurrentSession, saveTrip, shareTrip, signInWithGoogle } from "../services/tripsStore";
 import { useTripBranding } from "../hooks/useTripBranding";
 import AppFrame from "./AppFrame";
-import type { ChecklistTarget } from "./ChecklistPanel";
+import type { ChecklistItemEdit, ChecklistTarget } from "./ChecklistPanel";
 import InstallAppButton from "./InstallAppButton";
 import LinkDisplay from "./LinkDisplay";
 import SettingsMenu from "./SettingsMenu";
@@ -42,6 +43,7 @@ export default function SharedAppPage({
   onUpdateActivity,
   onAddActivity,
   onDeleteActivity,
+  onMoveActivity,
   onUpdateTrip,
   onAddDay,
   onDeleteDay,
@@ -52,6 +54,9 @@ export default function SharedAppPage({
   onSuggestChecklist,
   isSuggestingChecklist,
   checklistSuggestError,
+  undo,
+  onUndo,
+  onDismissUndo,
   onImportTrip,
   onCreateNewLink,
   onSaveChanges,
@@ -71,16 +76,25 @@ export default function SharedAppPage({
   onUpdateActivity: (dayIndex: number, activityId: string, patch: Partial<Activity>) => void;
   onAddActivity: (dayIndex: number, activity: Activity) => void;
   onDeleteActivity?: (dayIndex: number, activityId: string) => void;
+  onMoveActivity?: (fromDay: number, activityId: string, toDay: number, toIndex?: number) => void;
   onUpdateTrip: (patch: Partial<Pick<TripData, "title" | "dates" | "photo_album_url">>) => void;
   onAddDay?: () => void;
   onDeleteDay?: (dayIndex: number) => void;
   onMoveDay?: (fromIndex: number, toIndex: number) => void;
   onAddChecklistItem?: (target: ChecklistTarget, text: string) => void;
-  onUpdateChecklistItem?: (target: ChecklistTarget, itemId: string, text: string) => void;
+  onUpdateChecklistItem?: (
+    target: ChecklistTarget,
+    itemId: string,
+    edit: ChecklistItemEdit,
+  ) => void;
   onDeleteChecklistItem?: (target: ChecklistTarget, itemId: string) => void;
   onSuggestChecklist?: () => void;
   isSuggestingChecklist?: boolean;
   checklistSuggestError?: string | null;
+  /** The last destructive edit, offered for undo until it times out. */
+  undo?: TripUndo | null;
+  onUndo?: () => void;
+  onDismissUndo?: () => void;
   onImportTrip: (tripData: TripData, appDesign: AppDesign) => void;
   onCreateNewLink: () => Promise<string>;
   /** Present only when the page was opened through an edit link. */
@@ -326,6 +340,7 @@ export default function SharedAppPage({
         </div>
         <div className="flex-1 min-h-0">
           <AppFrame
+            isPersonal
             tripData={tripData}
             appDesign={appDesign}
             agentMessages={agentMessages}
@@ -340,6 +355,7 @@ export default function SharedAppPage({
             onUpdateActivity={onUpdateActivity}
             onAddActivity={onAddActivity}
             onDeleteActivity={onDeleteActivity}
+            onMoveActivity={onMoveActivity}
             onUpdateTrip={onUpdateTrip}
             onAddDay={onAddDay}
             onDeleteDay={onDeleteDay}
@@ -350,6 +366,9 @@ export default function SharedAppPage({
             onSuggestChecklist={onSuggestChecklist}
             isSuggestingChecklist={isSuggestingChecklist}
             checklistSuggestError={checklistSuggestError}
+            undo={undo}
+            onUndo={onUndo}
+            onDismissUndo={onDismissUndo}
             isLocalOnly
             localOnlyNoticeText={t(
               onSaveChanges ? "sharedPage.editorHint" : "sharedPage.localOnlyNotice",

@@ -109,12 +109,14 @@ test.describe("a day that mixes travel modes", () => {
     expect(modes).toEqual(["walking", "driving", "walking", "transit"]);
   });
 
-  test("offers Waze on the driving leg only", async ({ page }) => {
+  test("offers Waze unless the leg is known not to be driven", async ({ page }) => {
     const app = await openGeneratedApp(page);
     const waze = app.getByRole("link", { name: /Waze/ });
 
-    await expect(waze).toHaveCount(1);
-    await expect(waze).toHaveAccessibleName(/Ein Gedi parking/);
-    expect(await waze.getAttribute("href")).toMatch(/^https:\/\/waze\.com\/ul\?ll=/);
+    // The first stop has no leg, so it may well be driven to.
+    await expect(waze).toHaveCount(2);
+    await expect(waze.first()).toHaveAccessibleName(/Hotel Tel Aviv/);
+    await expect(waze.last()).toHaveAccessibleName(/Ein Gedi parking/);
+    expect(await waze.last().getAttribute("href")).toMatch(/^https:\/\/waze\.com\/ul\?ll=/);
   });
 });

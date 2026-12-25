@@ -22,6 +22,8 @@ and signed by `.github/workflows/android.yml`. See "Android app" below.
 - **Turn free text into a trip app.** Paste WhatsApp messages, a rough itinerary, or
   just jot down ideas — the AI structures it into day-by-day stops with times,
   descriptions, and map coordinates (Step 1).
+- **Or build it by hand, with no AI at all.** Start from a name, a start date and a
+  number of days, then add, reorder and move activities between days, with undo.
 - **Layer on the details you actually want.** Opt in per trip to driving/transit
   directions, estimated prices, a historical audio podcast per site, links to
   attraction/transport sites, an automatically-worked-out travel mode per leg, and a
@@ -206,8 +208,10 @@ sign-in, scope `drive.appdata`) lets the browser save trips to the Drive
 *appDataFolder* — a hidden folder only this app can read, which the user can wipe
 any time from Drive's "Manage apps". The browser talks to Google directly; no
 AppMyTrip server is in the path (`frontend/src/services/driveSync.ts`). Each
-device writes only its own file and reads everyone's, newest edit per trip wins,
-and deletes are kept as tombstones so a deleted trip never comes back from another
+device writes only its own file and reads everyone's. A trip that was saved once is
+saved again by itself a few seconds after every edit
+(`frontend/src/hooks/useTripSaving.ts`); if another device changed or deleted it
+meanwhile, the app asks what to keep instead of overwriting. Deletes are kept as tombstones so a deleted trip never comes back from another
 device. **Sign out** clears the in-progress trip from the device, and **Delete all
 my data** (in the cloud menu) unpublishes every share link, deletes the Drive files
 and revokes the app's access.
@@ -278,8 +282,9 @@ the current trip, browse/load previously saved trips, and share/delete them.
   *report-only* — it logs violations to the browser console without blocking
   anything, since a blocking policy needs to be checked against a real deployment
   first). Its `connect-src` allows Google APIs (`https://*.googleapis.com`, which
-  covers Gemini, Drive and Firestore), `https://accounts.google.com` and the
-  OpenAI, Anthropic and Groq APIs. Once you've deployed and confirmed no unexpected
+  covers Gemini, Drive and Firestore), `https://accounts.google.com`, the
+  OpenAI, Anthropic and Groq APIs, and `https://nominatim.openstreetmap.org` (place
+  search). Once you've deployed and confirmed no unexpected
   violations show up, consider changing the header key to
   `Content-Security-Policy` to actually enforce it.
 - **Old backend project:** earlier versions deployed a FastAPI backend as a second
@@ -360,6 +365,14 @@ Step 2. The two whole-trip options (`packing`, `travel_mode`) are excluded from
 that per-activity top-up: `packing` writes day- and trip-level lists that the
 per-activity merge would discard, and `travel_mode` is inferred locally for free.
 
+### Map tab
+
+Shows one day or the whole trip, with every stop numbered and coloured by its day.
+"Where am I?" asks for the device's location only when pressed, marks it on the map and
+lists the closest stops with a navigation link for each. The location is used on the
+device and never saved. Lines between stops are straight; street directions open in
+Google Maps or Waze.
+
 ### Navigation links (Google Maps + Waze)
 
 A day is not one mode of travel. A realistic day drives to a trailhead, hikes,
@@ -378,11 +391,15 @@ there is no leg into it. An explicit `travel_mode` on the activity (set by hand 
 the edit form, or by the opt-in Step 2 enhancement) always wins. Hiking is an
 app-level distinction: Google has no hiking mode, so its links travel as walking.
 
-Waze appears only on a genuine driving leg — it has no walking, cycling or
-transit mode, so offering it anywhere else would send people the wrong way.
+Every stop also has a "Navigate" link that starts from wherever you are. Waze is
+offered next to it unless the leg is known to be a walk, hike, ride or bus, since it
+only knows driving.
 
-Map links are built from coordinates, never from a place name — Google's text
-search will happily resolve a common name to a different, same-named place. When
+Map links look a place up by its full name ("Colosseum, Rome, Italy"), which the AI
+writes for every stop, so Google Maps opens the place itself. A stop with no such name
+falls back to its coordinates, never to its bare title, which could match a same-named
+place elsewhere. The AI's coordinates are only estimates: "Find exact locations" above
+the day's map looks each place up in OpenStreetMap and moves its pin there. When
 the AI's coordinates are wrong anyway, pasting a Google Maps link into an
 activity's "Google Maps link" field overrides the generated link, and if the
 pasted link carries coordinates it repairs the map pin too (so the in-app map and
@@ -393,13 +410,30 @@ links (Waze, directions) are hidden for that stop rather than sending you
 somewhere you've already said is wrong. Drag the pin on the edit form's mini-map
 to fix those too.
 
+### Money
+
+The Money tab tracks what the trip really costs next to the planned prices: expenses in
+any currency (at a rate you enter, so it works offline), a budget, totals per category,
+and who owes whom when several travelers share costs. Expenses are never part of a share
+link or an AI request.
+
+### Your own view
+
+The sliders icon at the top of the full-screen app and of a shared trip lets each person
+hide and reorder tabs, choose which one opens first, and set the text density. The choice
+is kept on that device, applies to every trip opened there, and changes nothing for
+anyone else.
+
 ### "What we need" checklist
 
 A bottom tab listing what to bring, split into a trip-wide section (documents,
 chargers) and one per day (boots for a trail day, a swimsuit for a beach day).
 Items are edited by hand and can be pre-filled by the AI — either via Step 2's
 "packing" option or the tab's own "AI suggestions" button, which merges
-suggestions in by text so it never overwrites what you already wrote. Ticking an
+suggestions in by text so it never overwrites what you already wrote. Ready-made
+lists (abroad, beach, hiking, winter, camping, kids) add whatever is missing without
+any AI. Each item can say who brings it: everyone with the link sees the name, and it
+is never sent to the AI. Ticking an
 item is stored per viewer in `localStorage`, not in the trip: everyone sharing a
 link sees the same list but packs their own bag, and a read-only viewer can still
 use it. Like the itinerary, the checklist is included when the trip is printed.

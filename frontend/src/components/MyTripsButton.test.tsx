@@ -27,13 +27,24 @@ describe("MyTripsButton", () => {
       return () => {};
     });
     return render(
-      <MyTripsButton tripId={null} onTripIdChange={vi.fn()} onLoadTrip={vi.fn()} {...overrides} />,
+      <MyTripsButton
+        tripId={null}
+        onTripIdChange={vi.fn()}
+        onConfirmReplace={async () => true}
+        onLoadTrip={vi.fn()}
+        {...overrides}
+      />,
     );
   }
 
   it("renders nothing while signed out", () => {
     const { container } = render(
-      <MyTripsButton tripId={null} onTripIdChange={vi.fn()} onLoadTrip={vi.fn()} />,
+      <MyTripsButton
+        tripId={null}
+        onTripIdChange={vi.fn()}
+        onConfirmReplace={vi.fn()}
+        onLoadTrip={vi.fn()}
+      />,
     );
     expect(container).toBeEmptyDOMElement();
   });
@@ -120,6 +131,18 @@ describe("MyTripsButton", () => {
       });
     });
     expect(trips.loadTrip).toHaveBeenCalledWith("trip-1");
+  });
+
+  it("loads nothing when the user keeps the unsaved trip on screen", async () => {
+    vi.mocked(trips.listTrips).mockResolvedValue([
+      { id: "trip-1", name: "My Trip", modifiedTime: "2024-01-01", stage: null },
+    ]);
+    const onConfirmReplace = vi.fn(async () => false);
+    renderSignedIn({ onConfirmReplace });
+    fireEvent.click(await screen.findByRole("button", { name: "הטיולים שלי" }));
+    fireEvent.click(await screen.findByText("My Trip"));
+    await waitFor(() => expect(onConfirmReplace).toHaveBeenCalled());
+    expect(trips.loadTrip).not.toHaveBeenCalled();
   });
 
   it('opening a trip saved as "Final app" goes to its real shared link, not the builder', async () => {

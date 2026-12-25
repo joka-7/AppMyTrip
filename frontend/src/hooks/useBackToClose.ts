@@ -1,5 +1,11 @@
 import { useEffect, useRef } from "react";
 
+let lastOverlayId = 0;
+
+/** True for history entries pushed below, which belong to an overlay and not to a wizard step. */
+export const isOverlayEntry = (state: unknown): boolean =>
+  typeof state === "object" && state !== null && "overlay" in state;
+
 /**
  * Makes the device/browser back button close an open overlay (dropdown,
  * modal, nested panel) instead of falling through to the wizard's own
@@ -20,10 +26,14 @@ export function useBackToClose(open: boolean, onClose: () => void): void {
 
   useEffect(() => {
     if (!open) return;
-    window.history.pushState({ overlay: true }, "");
+    lastOverlayId += 1;
+    const overlay = lastOverlayId;
+    window.history.pushState({ overlay }, "");
     pushedRef.current = true;
 
-    const onPopState = () => {
+    const onPopState = (event: PopStateEvent) => {
+      // Landed back on this overlay's own entry: another one on top of it closed.
+      if ((event.state as { overlay?: number } | null)?.overlay === overlay) return;
       pushedRef.current = false;
       onCloseRef.current();
     };

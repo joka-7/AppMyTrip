@@ -32,6 +32,8 @@ import agentDayIntentSchema from "../data/agentDayIntentSchema.json";
 import agentResponseSchema from "../data/agentResponseSchema.json";
 import agentScopedResponseSchema from "../data/agentScopedResponseSchema.json";
 import tripDataSchema from "../data/tripDataSchema.json";
+import { keepPins } from "./placePins";
+import { tripForAi } from "./privateTripData";
 
 /** Output budgets per call shape. Some providers (Groq notably) reject a
  * request that asks for more than a model allows, however small the prompt. */
@@ -43,7 +45,10 @@ export const MAX_TOKENS_FULL_TRIP = 16384;
 export const TRIP_MODELS: Record<SupportedProvider, string> = {
   gemini: "gemini-2.5-flash",
   openai: "gpt-4o-mini",
-  anthropic: "claude-sonnet-4-5-20250929",
+  // modeldispatcher-browser-agent returns only the reply's first content block.
+  // Newer Claude models think by default and can put a thinking block first,
+  // which it would read as an empty reply; Haiku 4.5 doesn't.
+  anthropic: "claude-haiku-4-5",
   groq: "openai/gpt-oss-120b",
 };
 
@@ -192,6 +197,7 @@ function sanitizeActivity(value: unknown): Activity | null {
     podcast_url: null,
     podcast_brief: optStr(value.podcast_brief, 4000),
     map_coordinates: sanitizeCoordinates(value.map_coordinates),
+    place_name: optStr(value.place_name, 300),
     price: optNum(value.price),
     url: optStr(value.url, 2000),
     directions_car: optStr(value.directions_car, 4000),
@@ -479,14 +485,24 @@ const ENHANCE_SPECS: EnhanceSpec[] = [
   },
 ];
 
+const PLACE_NAMES: EnhanceSpec = {
+  flag: "place_names",
+  instruction:
+    "Fill 'place_name' for each activity that takes place at one specific, real place, based on " +
+    "its title, description and coordinates. Leave it null for the others, and leave every other " +
+    "field exactly as given.",
+  activityFields: ["place_name"],
+};
+
 const MISSING_COORDINATES: EnhanceSpec = {
   flag: "map_coordinates",
   instruction:
     "Some activities have 'map_coordinates' set to null (e.g. ones added manually by the user " +
     "without a real location). Fill in 'map_coordinates' with realistic latitude ('lat') and " +
-    "longitude ('lng') for those activities based on their title and description. Leave every " +
+    "longitude ('lng') for those activities based on their title and description, and their " +
+    "'place_name' when they are at one specific, real place. Leave every " +
     "other field, and any activity that already has 'map_coordinates' set, exactly as given.",
-  activityFields: ["map_coordinates"],
+  activityFields: ["map_coordinates", "place_name"],
 };
 
 // A reply that leaves a field empty never erases what the trip already had.
@@ -592,7 +608,7 @@ export function createTripAi({ complete }: { complete: CompleteFn }) {
       "structured JSON trip schedule. " +
       prefs(preferences) +
       "Generate realistic latitude ('lat') and longitude ('lng') for 'map_coordinates' for each " +
-      "activity. For now, " +
+      "activity, and its 'place_name'. For now, " +
       NO_LATER_FIELDS +
       " Detect the dominant language of the user's free text (e.g. if most of the words/verbs are " +
       "Hebrew, the dominant language is Hebrew) and set the 'language' field to its ISO 639-1 code " +
@@ -688,7 +704,7 @@ export function createTripAi({ complete }: { complete: CompleteFn }) {
       `The itinerary's language (ISO 639-1, currently '${trip.language ?? "he"}') indicates which ` +
       "language to write 'agent_reply' and the new activities in. " +
       prefs(preferences) +
-      "Always include realistic 'map_coordinates' for new locations, but on the new activities " +
+      "Always include realistic 'map_coordinates' and 'place_name' for new locations, but on the new activities " +
       NO_LATER_FIELDS;
     const context = {
       title: trip.title,
@@ -727,11 +743,11 @@ export function createTripAi({ complete }: { complete: CompleteFn }) {
       "fields like 'map_coordinates' or 'hasPodcast' — copy each one through to the output " +
       "UNCHANGED unless the user's request specifically asks you to add, remove, or modify it. " +
       "Never drop an activity just because it looks incomplete; preserve its id and other fields " +
-      "as-is, including 'map_url', 'travel_mode' and each day's 'checklist'. " +
+      "as-is, including 'place_name', 'map_url', 'travel_mode' and each day's 'checklist'. " +
       `The itinerary's language (ISO 639-1, currently '${trip.language ?? "he"}') indicates which ` +
       "language to write 'agent_reply' in. " +
       prefs(preferences) +
-      "Always include realistic 'map_coordinates' for new locations, but on newly added activities " +
+      "Always include realistic 'map_coordinates' and 'place_name' for new locations, but on newly added activities " +
       NO_LATER_FIELDS;
     const user =
       `Days: ${JSON.stringify(targets)}\nUser Message: ${message}\n\n` +
@@ -763,7 +779,7 @@ export function createTripAi({ complete }: { complete: CompleteFn }) {
       "'updated_trip' UNCHANGED unless the user's request specifically asks you to add, remove, or " +
       "modify it. Never drop an activity just because it looks incomplete; preserve its id and " +
       "other fields as-is, including 'price', 'url', 'directions_car', 'directions_transit', " +
-      "'podcast_brief', 'map_url' and 'travel_mode'. Copy each day's 'checklist' and the " +
+      "'podcast_brief', 'place_name', 'map_url' and 'travel_mode'. Copy each day's 'checklist' and the " +
       "trip-level 'checklist' through unchanged too, unless the user asks about what to bring. " +
       `The itinerary's 'language' field (ISO 639-1 code, currently '${trip.language ?? "he"}') ` +
       "indicates which language to reply in — write 'agent_reply' in that same language. If the " +
@@ -771,7 +787,7 @@ export function createTripAi({ complete }: { complete: CompleteFn }) {
       "are in another language), switch to that language instead and update " +
       "'updated_trip.language' to match; otherwise keep 'updated_trip.language' unchanged. " +
       prefs(preferences) +
-      "Always include realistic 'map_coordinates' for new locations, but on newly added " +
+      "Always include realistic 'map_coordinates' and 'place_name' for new locations, but on newly added " +
       "activities " +
       NO_LATER_FIELDS +
       " When the request changes the number of days or the overall structure of the trip (e.g. " +
@@ -780,7 +796,7 @@ export function createTripAi({ complete }: { complete: CompleteFn }) {
       "end-of-trip activity like a flight home or hotel checkout must always end up on the actual " +
       "last day, not stranded on the day it was originally on.";
     const user =
-      `Current Itinerary: ${JSON.stringify(trip)}\nUser Message: ${message}\n\n` +
+      `Current Itinerary: ${JSON.stringify(tripForAi(trip))}\nUser Message: ${message}\n\n` +
       `Update the itinerary and reply. ${schemaText(agentResponseSchema)}`;
     return ask(cfg, system, user, readFullTurn);
   }
@@ -822,7 +838,7 @@ export function createTripAi({ complete }: { complete: CompleteFn }) {
         );
       }
     }
-    return result;
+    return { ...result, trip: keepPins(trip, result.trip) };
   }
 
   async function enhanceOne(trip: TripData, spec: EnhanceSpec, cfg: CallConfig): Promise<TripData> {
@@ -836,7 +852,7 @@ export function createTripAi({ complete }: { complete: CompleteFn }) {
       "language to write any new text in (e.g. 'podcast_brief', the directions notes, or checklist " +
       "items) — do not switch to English or any other language. " +
       spec.instruction;
-    const user = `Current Itinerary: ${JSON.stringify(trip)}\n\n${schemaText(tripDataSchema)}`;
+    const user = `Current Itinerary: ${JSON.stringify(tripForAi(trip))}\n\n${schemaText(tripDataSchema)}`;
     return ask(cfg, system, user, sanitizeTrip);
   }
 
@@ -852,6 +868,7 @@ export function createTripAi({ complete }: { complete: CompleteFn }) {
     cfg: CallConfig,
   ): Promise<TripData> {
     const selected = ENHANCE_SPECS.filter((spec) => options[spec.flag as keyof EnhanceOptions]);
+    if (options.place_names) selected.push(PLACE_NAMES);
     if (trip.days.some((d) => d.activities.some((a) => !a.map_coordinates))) {
       selected.push(MISSING_COORDINATES);
     }
@@ -890,6 +907,7 @@ export function createTripAi({ complete }: { complete: CompleteFn }) {
           const targetAct = activitiesById.get(act.id);
           if (!targetAct) continue;
           if (spec === MISSING_COORDINATES && targetAct.map_coordinates) continue;
+          if (spec === PLACE_NAMES && targetAct.place_name) continue;
           for (const field of spec.activityFields ?? []) {
             if (hasValue(act[field]))
               (targetAct as unknown as Record<string, unknown>)[field] = act[field];

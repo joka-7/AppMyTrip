@@ -81,7 +81,7 @@ flowchart TB
         STV["SharedTripViewer\n(read-only-by-link, local edits)"]
         Steps["BuilderStep1..4\n(text, enhance, chat, design)"]
         Frame["AppFrame\n(the generated app UI)"]
-        subViews["ItineraryList / MapView\nChatPanel / PriceSummary"]
+        subViews["ItineraryList / MapTab\nChatPanel / PriceSummary"]
         ApiClient["api.ts\n(AI step entry points + shared types)"]
         TripAi["services/tripAi.ts\nprompts, intent routing,\nsanitising, enhance merge"]
         Stores["services/\napiKey, tripsStore, driveSync,\nshareCrypto, sharedTripsFirestore"]
@@ -192,6 +192,8 @@ erDiagram
         string podcast_url
         string podcast_brief
         object map_coordinates "lat,lng"
+        string place_name "name, city, country"
+        bool pin_confirmed "not an AI guess"
         float price
         string url
         string directions_car
@@ -201,9 +203,31 @@ erDiagram
     }
     TRIP_DAY ||--o{ CHECKLIST_ITEM : "needs for the day"
     TRIP_DATA ||--o{ CHECKLIST_ITEM : "needs for the trip"
+    TRIP_DATA ||--o| TRIP_MONEY : "spending"
+    TRIP_MONEY ||--o{ EXPENSE : has
+    TRIP_MONEY ||--o{ TRAVELER : "split between"
+    TRIP_MONEY {
+        float budget
+        map rates "currency to value in ratesCurrency"
+        string ratesCurrency
+    }
+    EXPENSE {
+        string id
+        float amount
+        string currency
+        string category
+        int dayNum
+        string paidBy "traveler id"
+        list sharedBy "traveler ids, empty = everyone"
+    }
+    TRAVELER {
+        string id
+        string name
+    }
     CHECKLIST_ITEM {
         string id
         string text
+        string bringer "optional"
     }
 ```
 
@@ -219,6 +243,11 @@ erDiagram
   must stay in step with them, and `sanitizeTrip` (`services/tripAi.ts`) rebuilds
   every AI reply field by field — a field it doesn't copy is dropped on every
   parse/chat round-trip.
+- **`Activity.place_name`** ("Colosseum, Rome, Italy") is what map links look up,
+  so Google shows the place itself rather than an anonymous pin at coordinates the
+  AI guessed. `null` means the stop isn't one named place, unset means nobody looked.
+  **`pin_confirmed`** is set only by the app, when a person placed the pin or a place
+  search found it; it isn't in the AI's schema, and `keepPins` restores it after AI edits.
 - **`Activity.map_url`** is a user override for when the AI's coordinates land on
   the wrong place. Pasting a Maps link both replaces the "open in Google Maps"
   target and, when the link carries coordinates, repairs `map_coordinates` — so
@@ -231,15 +260,27 @@ erDiagram
   unset and inferred (`frontend/src/services/travelMode.ts`) from the activity
   itself first — a bus/ferry is transit, a trail is hiking — falling back to
   distance only when the activity says nothing; an explicit value is a user or AI
-  override that always wins. It decides which links a stop offers: Waze only on a
-  driving leg, since it has no walking/cycling/transit mode. There is no
+  override that always wins. It decides which links a stop offers: no Waze on a leg
+  known not to be driven, since it has no walking/cycling/transit mode. There is no
   whole-day route link, because Google Maps applies one `travelmode` to an entire
   route and would therefore be wrong for most legs of a mixed day.
+- **`TripData.money`** (`services/tripMoney.ts`) is actual spending, next to the
+  planned `Activity.price`. It is private: `withoutMoney` strips it from share links and
+  AI prompts, and `keepMoney` puts it back after an AI edit (see `privateTripData.ts`). It is saved to the owner's
+  Drive and included in an exported trip file. Exchange rates are typed in by the user,
+  and an expense whose currency has no rate is left out of the totals, with a notice.
 - **Checklists** ("what we need") hang off both `TripDay` and `TripData`: per-day
   items for that day's activities, trip-wide items for documents and chargers.
   Tick state is deliberately *not* in the model — it lives in each viewer's
   localStorage, so a shared link works read-only and one person packing doesn't
-  tick the box for everyone.
+  tick the box for everyone. `bringer`, the name of whoever brings an item, is part of
+  the model and of share links, but not of AI prompts.
+- **What the AI never sees** is decided in one place, `services/privateTripData.ts`:
+  `tripForAi` strips money and bringers from every prompt, and `restoreAfterAi` puts them
+  back into the reply.
+- **View preferences** (`services/viewPreferences.ts`) are one person's tabs, tab order,
+  opening tab and density, kept in `localStorage` and laid over the trip's `appDesign`
+  when it is shown. They are never saved with the trip.
 - **`TripDay.dayNum`** is kept as a gapless `1..N` sequence matching array order —
   day tabs, `icsExport`'s per-day calendar-date math, and the Hebrew weekday
   labels all key off it. `frontend/src/hooks/useTripEditing.ts` renumbers it after
@@ -314,13 +355,13 @@ top-up (see `ALL_ENHANCE_OPTIONS`).
   closing the page) cancels it; the call then rejects with `AiCancelledError`,
   which the screens ignore: no error notice and no jump to the next step.
 - **Client fallback**: a failed parse loads a local demo trip plus a dismissible
-  notice; a failed chat turn keeps the itinerary and offers Retry; a failed
+  notice, or keeps the current trip if there is one; a failed chat turn keeps the itinerary and offers Retry; a failed
   enhancement keeps the current trip, so the prototype stays live.
 
 ### 6.8 Persistence & sharing model (private by design)
 Private trips live in the user's Google Drive appDataFolder (`driveSync.ts`, ported
-from KanDOne): one file per device, newest edit per trip wins, deletes kept as
-tombstones. Sharing encrypts `{trip, appDesign}` with AES-256-GCM in the browser
+from KanDOne): one file per device, deletes kept as tombstones. Saved trips autosave,
+and a save over a version this tab has not seen is refused and put to the user. Sharing encrypts `{trip, appDesign}` with AES-256-GCM in the browser
 and stores only `{ciphertext, iv, ownerTokenHash, expiresAt}` in
 `sharedTrips/{shareId}`; the link is `?shared=<id>#k=<key>`. View links are
 read-only; an optional edit link (`&e=<editToken>`) lets its holders replace the

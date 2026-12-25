@@ -132,6 +132,20 @@
           "description": "Public-transit directions/notes to reach this activity from the previous stop",
           "title": "Directions Transit"
         },
+        "place_name": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The real place's own name followed by its city and country, exactly as you would type it into Google Maps, e.g. 'Colosseum, Rome, Italy'. For a business with several branches add the street. Null when the activity isn't at one specific named place (e.g. 'free time'). Never invent a place; copy an existing value through unchanged unless the activity moves elsewhere.",
+          "title": "Place Name"
+        },
         "map_url": {
           "anyOf": [
             {

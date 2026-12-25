@@ -8,7 +8,6 @@ import { DEFAULT_APP_DESIGN } from "../services/appDesign";
 vi.mock("../services/tripsStore", () => ({
   getCurrentSession: vi.fn(),
   signInWithGoogle: vi.fn(),
-  saveTrip: vi.fn(),
   shareTrip: vi.fn(),
 }));
 
@@ -25,9 +24,8 @@ describe("BuilderStep4", () => {
       email: "a@b.com",
       displayName: "A",
     });
-    vi.mocked(trips.saveTrip).mockResolvedValue("trip-9");
     vi.mocked(trips.shareTrip).mockResolvedValue("https://example.com/?shared=trip-9");
-    const onSaved = vi.fn();
+    const onSave = vi.fn(async () => "trip-9");
 
     render(
       <BuilderStep4
@@ -36,7 +34,7 @@ describe("BuilderStep4", () => {
         tripData={trip}
         onUpdateTrip={vi.fn()}
         tripId={null}
-        onSaved={onSaved}
+        onSave={onSave}
         onBack={vi.fn()}
       />,
     );
@@ -45,9 +43,10 @@ describe("BuilderStep4", () => {
     fireEvent.click(screen.getByRole("button", { name: /שגר למכשיר/ }));
 
     await waitFor(() => {
-      expect(trips.saveTrip).toHaveBeenCalled();
-      expect(trips.shareTrip).toHaveBeenCalled();
-      expect(onSaved).toHaveBeenCalledWith("trip-9", "Design Trip");
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "Design Trip", stage: "final" }),
+      );
+      expect(trips.shareTrip).toHaveBeenCalledWith("trip-9", trip, DEFAULT_APP_DESIGN, undefined);
     });
     await waitFor(() => {
       expect(screen.getByDisplayValue("https://example.com/?shared=trip-9")).toBeInTheDocument();
@@ -63,7 +62,7 @@ describe("BuilderStep4", () => {
         tripData={trip}
         onUpdateTrip={vi.fn()}
         tripId={null}
-        onSaved={vi.fn()}
+        onSave={vi.fn()}
         onBack={onBack}
       />,
     );
