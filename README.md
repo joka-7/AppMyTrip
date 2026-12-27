@@ -287,10 +287,6 @@ the current trip, browse/load previously saved trips, and share/delete them.
   search). Once you've deployed and confirmed no unexpected
   violations show up, consider changing the header key to
   `Content-Security-Policy` to actually enforce it.
-- **Old backend project:** earlier versions deployed a FastAPI backend as a second
-  Vercel project (root directory `backend/`). Nothing uses it any more; that Vercel
-  project can be deleted, along with its env vars and any `VITE_API_URL`
-  variable/setting left in the frontend's Vercel project or the GitHub variables.
 - **Firestore → Firebase**: no separate deploy step — Firestore is a managed
   service; you only need the project, the Web app config and the security rules from
   the setup steps above.
