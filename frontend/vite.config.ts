@@ -25,21 +25,22 @@ export default defineConfig({
         display: "standalone",
         background_color: "#f9fafb",
         theme_color: "#2563eb",
+        // The globe tells the installed website apart from the Android app.
         icons: [
           {
-            src: "/icon-192.png",
+            src: "/web-192.png",
             sizes: "192x192",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: "/icon-512.png",
+            src: "/web-512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: "/icon-maskable-512.png",
+            src: "/web-maskable-512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",

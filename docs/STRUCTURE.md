@@ -147,9 +147,11 @@ AppMyTrip/
 │   │   ├── favicon-64.png
 │   │   ├── icon-192.png
 │   │   ├── icon-512.png
-│   │   ├── icon-maskable-512.png
 │   │   ├── logo.png
-│   │   └── privacy.html
+│   │   ├── privacy.html
+│   │   ├── web-192.png
+│   │   ├── web-512.png
+│   │   └── web-maskable-512.png
 │   ├── src/
 │   │   ├── components/                           # Builder steps (1-4), AppFrame, MapView, CloudMenu, and shared UI
 │   │   │   ├── AiSettingsPanel.test.tsx
