@@ -416,6 +416,11 @@ publishes the saved trip and keeps the link's expiry. If the live share's `iv` i
 Opening that URL routes `App` into `SharedTripViewer` with the id from the query
 and the key from the fragment → `loadSharedTrip(id, key)` decrypts it.
 
+**Trip links** (`services/tripLink.ts`, `hooks/useTripLink.ts`, builder only). Another app can
+open the builder with `#trip=1&text=…`. The fragment is untrusted text: version, length and
+hidden characters are checked, and it is cleared once read. The text fills step 1's box; when the
+user already wrote something there, a notice asks before replacing it.
+
 **Autosave and conflicts** (`hooks/useTripSaving.ts`, builder only). The hook owns
 `tripId` and the last content known to be safe; content that differs is unsaved. With
 a `tripId` and a signed-in user it saves 3 s after the last edit, or at once when the

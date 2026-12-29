@@ -254,6 +254,8 @@ AppMyTrip/
 │   │   │   ├── useTripBranding.ts
 │   │   │   ├── useTripEditing.test.ts
 │   │   │   ├── useTripEditing.ts
+│   │   │   ├── useTripLink.test.ts
+│   │   │   ├── useTripLink.ts
 │   │   │   ├── useTripSaving.test.ts
 │   │   │   └── useTripSaving.ts
 │   │   ├── i18n/                                 # UI language store + he/en/fr dictionaries
@@ -331,6 +333,8 @@ AppMyTrip/
 │   │   │   ├── tripEnhance.ts
 │   │   │   ├── tripFile.test.ts
 │   │   │   ├── tripFile.ts
+│   │   │   ├── tripLink.test.ts
+│   │   │   ├── tripLink.ts
 │   │   │   ├── tripMoney.test.ts
 │   │   │   ├── tripMoney.ts
 │   │   │   ├── tripsStore.test.ts

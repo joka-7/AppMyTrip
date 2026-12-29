@@ -596,6 +596,10 @@ export const fr: Record<TranslationKey, string> = {
     "Un brouillon enregistré de la dernière fois a été trouvé — le restaurer ?",
   "draft.restore": "Restaurer le brouillon",
 
+  "tripLink.prompt":
+    "Un message sur un voyage est arrivé d'une autre application. Remplacer votre texte ?",
+  "tripLink.replace": "Remplacer",
+
   // Language indicator (agent reply language)
   "languageIndicator.explainer":
     "La langue des réponses de l'agent est déterminée par la langue dominante du texte du voyage que vous avez saisi, et se met à jour automatiquement si vous lui écrivez dans une autre langue.",

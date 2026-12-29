@@ -579,6 +579,9 @@ export const en: Record<TranslationKey, string> = {
   "draft.recoverPrompt": "A saved draft from last time was found — restore it?",
   "draft.restore": "Restore draft",
 
+  "tripLink.prompt": "A message about a trip arrived from another app. Replace what you wrote?",
+  "tripLink.replace": "Replace",
+
   // Language indicator (agent reply language)
   "languageIndicator.explainer":
     "The agent's reply language is set by the dominant language of the trip text you entered, and updates automatically if you write to it in another language.",

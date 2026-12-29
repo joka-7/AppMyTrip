@@ -565,6 +565,9 @@ export const he = {
   "draft.recoverPrompt": "נמצאה טיוטה שמורה מהפעם הקודמת — לשחזר אותה?",
   "draft.restore": "שחזור טיוטה",
 
+  "tripLink.prompt": "הגיע טקסט על טיול מאפליקציה אחרת. להחליף בו את מה שכתבתם?",
+  "tripLink.replace": "החלפה",
+
   // Language indicator (agent reply language)
   "languageIndicator.explainer":
     "שפת התשובות של הסוכן נקבעת לפי השפה השלטת בטקסט הטיול שהזנתם, ומתעדכנת אוטומטית אם תכתבו לו בשפה אחרת.",
