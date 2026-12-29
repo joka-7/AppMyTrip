@@ -25,6 +25,7 @@ import { isOverlayEntry, useBackToClose } from "./hooks/useBackToClose";
 import { useCancellableCalls } from "./hooks/useCancellableCalls";
 import { useChecklistSuggest } from "./hooks/useChecklistSuggest";
 import { useTripEditing } from "./hooks/useTripEditing";
+import { useTripLink } from "./hooks/useTripLink";
 import { useTripSaving } from "./hooks/useTripSaving";
 import { DEFAULT_APP_DESIGN, type AppDesign } from "./services/appDesign";
 import { getAllCredentials } from "./services/apiKey";
@@ -350,6 +351,19 @@ function TripBuilder() {
     setStep(next);
     window.history.pushState({ appStep: next }, "");
   };
+
+  // A message another app sent here in a link. It fills the text box, or waits
+  // for a yes when that would replace something the user wrote.
+  const [linkedText, setLinkedText] = useState<string | null>(null);
+  const applyLinkedText = (text: string) => {
+    setLinkedText(null);
+    handleChangeRawText(text);
+    if (step !== 1) goToStep(1);
+  };
+  useTripLink((text) => {
+    if (rawTextTouchedRef.current && rawText.trim()) setLinkedText(text);
+    else applyLinkedText(text);
+  });
 
   /** Puts another trip on screen. `isSafe`: nothing is lost if it is replaced before a save. */
   const openTrip = (
@@ -781,6 +795,15 @@ function TripBuilder() {
           onAction={async () => {
             if (await confirmReplace()) applyDraft(pendingDraft);
           }}
+        />
+      )}
+
+      {linkedText && (
+        <ApiNotice
+          message={t("tripLink.prompt")}
+          onDismiss={() => setLinkedText(null)}
+          actionLabel={t("tripLink.replace")}
+          onAction={() => applyLinkedText(linkedText)}
         />
       )}
 
