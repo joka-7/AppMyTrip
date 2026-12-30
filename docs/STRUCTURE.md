@@ -371,6 +371,7 @@ AppMyTrip/
 │   ├── vite.config.ts
 │   └── vitest.config.ts
 ├── .ai                                           # Ogen-ai submodule — the shared source of rules, skills and the ai-sync…
+├── .ai-sync-state.json                           # Which generated files ai-sync owns, so a re-run never overwrites a…
 ├── .gitignore
 ├── .gitleaksignore
 ├── .gitmodules
