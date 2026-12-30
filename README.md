@@ -116,28 +116,29 @@ SCREENSHOT_BASE_URL=http://localhost:5174 npx playwright test e2e/screenshots.sp
 ```text
 AppMyTrip/
 ├── .github/
-├── .run/           # Shared PyCharm/WebStorm run configurations
-├── docs/           # Design documentation
-├── frontend/       # Vite + React + TypeScript + Tailwind web app — the 4-step build flow and live…
-├── .ai             # Ogen-ai submodule — the shared source of rules, skills and the ai-sync…
+├── .run/                # Shared PyCharm/WebStorm run configurations
+├── docs/                # Design documentation
+├── frontend/            # Vite + React + TypeScript + Tailwind web app — the 4-step build flow and live…
+├── .ai                  # Ogen-ai submodule — the shared source of rules, skills and the ai-sync…
+├── .ai-sync-state.json  # Which generated files ai-sync owns, so a re-run never overwrites a…
 ├── .gitignore
 ├── .gitleaksignore
 ├── .gitmodules
-├── AGENTS.md       # The compiled coding rules every AI assistant reads — generated, do not…
-├── CLAUDE.md       # Claude Code's copy of AGENTS.md (generated)
-├── GEMINI.md       # Gemini CLI's copy of AGENTS.md (generated)
+├── AGENTS.md            # The compiled coding rules every AI assistant reads — generated, do not…
+├── CLAUDE.md            # Claude Code's copy of AGENTS.md (generated)
+├── GEMINI.md            # Gemini CLI's copy of AGENTS.md (generated)
 ├── LICENSE
-├── README.md       # AppMyTrip
-├── SECURITY.md     # Security Policy
-└── ai-config.toml  # Which rule fragments and target tools ai-sync compiles for this repo
+├── README.md            # AppMyTrip
+├── SECURITY.md          # Security Policy
+└── ai-config.toml       # Which rule fragments and target tools ai-sync compiles for this repo
 ```
 <!-- END GENERATED TREE -->
 
 Full annotated tree, every file: [`docs/STRUCTURE.md`](docs/STRUCTURE.md). Generated —
 regenerate after adding/renaming a file with:
 ```bash
-python .ai/skills/repo_tree/gen_tree.py --project . --output docs/STRUCTURE.md
-python .ai/skills/repo_tree/gen_tree.py --project . --output README.md --max-depth 1
+python .ai/skills/repo-tree/gen_tree.py --project . --output docs/STRUCTURE.md
+python .ai/skills/repo-tree/gen_tree.py --project . --output README.md --max-depth 1
 ```
 
 ## AI — runs on the device, with the user's own key

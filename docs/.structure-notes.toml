@@ -4,6 +4,7 @@
 # replaced by the generated, drift-checked tree below.
 
 [notes]
+".ai-sync-state.json" = "Which generated files ai-sync owns, so a re-run never overwrites a hand-edited one"
 
 "frontend" = "Vite + React + TypeScript + Tailwind web app — the 4-step build flow and live phone preview"
 "frontend/src/App.tsx" = "4-step builder UI + live preview / shared-trip viewer"
